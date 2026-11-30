@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>فسحتك فين</title>
+<meta name="description" content="قولنا معاك كام وعايز تخرج فين، وإحنا نظبطلك يومك في إسكندرية.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="hero">
+  <div class="hero-inner">
+    <div class="logo-badge">🌊</div>
+    <h1 id="site-title">فسحتك فين</h1>
+    <p class="tagline">قولنا معاك كام وعايز تخرج فين... وإحنا نظبطلك يومك في إسكندرية 🇪🇬</p>
+  </div>
+</header>
+
+<main>
+  <section class="card form-card" id="form-section">
+    <label class="field">
+      <span class="field-label">💰 ميزانيتك كام لليوم ده؟</span>
+      <div class="input-wrap">
+        <input type="number" id="budget" inputmode="numeric" min="0" step="50" placeholder="مثال: 500">
+        <span class="input-suffix">جنيه</span>
+      </div>
+    </label>
+
+    <label class="field">
+      <span class="field-label">📍 عايز تخرج فين؟</span>
+      <div class="input-wrap">
+        <select id="area"></select>
+      </div>
+    </label>
+
+    <div class="field">
+      <span class="field-label">🎯 نوع الفسحة</span>
+      <div class="pills" id="outing-type">
+        <button type="button" class="pill active" data-type="mixed">يوم كامل 🗓️</button>
+        <button type="button" class="pill" data-type="cafes">قهاوي ☕</button>
+        <button type="button" class="pill" data-type="sea">بحر وكورنيش 🌊</button>
+        <button type="button" class="pill" data-type="food">أكل 🍽️</button>
+      </div>
+    </div>
+
+    <label class="field">
+      <span class="field-label">😎 اسمك (اختياري)</span>
+      <div class="input-wrap">
+        <input type="text" id="username" maxlength="30" placeholder="عشان نناديك بيه">
+      </div>
+    </label>
+
+    <button id="generate" class="cta">اظبطلي يومي ✨</button>
+  </section>
+
+  <section id="plan-section" class="hidden">
+    <h2 id="plan-greeting" class="plan-greeting"></h2>
+    <div id="timeline" class="timeline"></div>
+
+    <div class="card total-card">
+      <div class="total-row">
+        <span>التكلفة التقريبية</span>
+        <strong id="total-cost"></strong>
+      </div>
+      <div class="budget-bar"><div id="budget-fill" class="budget-fill"></div></div>
+      <div id="budget-note" class="budget-note"></div>
+    </div>
+
+    <div class="actions">
+      <button id="reshuffle" class="cta secondary">🔄 دّور تاني</button>
+      <button id="share" class="cta whatsapp">📤 ابعتها واتساب</button>
+    </div>
+    <p class="fine-print">الأسعار تقريبية وممكن تتغير حسب المكان والطلب.</p>
+  </section>
+</main>
+
+<footer>
+  <p>صنع بحب في إسكندرية 🌊</p>
+</footer>
+
+<script src="places.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
