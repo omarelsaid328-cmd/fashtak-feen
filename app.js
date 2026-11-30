@@ -1,1 +1,246 @@
+// ============================================================================
+// fashtak-feen - منطق الموقع
+// ============================================================================
+const SITE_NAME = "فسحتك فين"; // ⚠️ اسم الموقع مؤقت - غيّره من هنا بس
 
+const CATEGORY_LABELS = {
+  cafe: "كافيه ☕",
+  restaurant: "مطعم 🍽️",
+  dessert: "حلويات 🍰",
+  sea: "بحر / كورنيش 🌊",
+  activity: "مكان / نشاط 📸"
+};
+
+// قوالب اليوم: كل محطة ليها وقتها ونوع الأماكن اللي تناسبها ونسبتها من الميزانية
+const SLOT_TEMPLATES = {
+  mixed: [
+    { key: "coffee",  time: "الصبح ☀️",    cats: ["cafe"],              frac: 0.20 },
+    { key: "lunch",   time: "الضهر 🍽️",    cats: ["restaurant"],        frac: 0.45 },
+    { key: "sea",     time: "بالعصرية 🌊", cats: ["sea", "activity"],   frac: 0.10 },
+    { key: "dessert", time: "بالليل 🌙",   cats: ["dessert", "cafe"],   frac: 0.25 }
+  ],
+  cafes: [
+    { key: "cafe1",   time: "القعدة الأولى ☕", cats: ["cafe"],            frac: 0.38 },
+    { key: "cafe2",   time: "تغيير جو 🔄",      cats: ["cafe"],            frac: 0.32 },
+    { key: "dessert", time: "الختام 🍰",        cats: ["dessert", "cafe"], frac: 0.30 }
+  ],
+  sea: [
+    { key: "sea1",    time: "الصبح على البحر 🌊", cats: ["sea", "activity"], frac: 0.15 },
+    { key: "coffee",  time: "قهوة على الهوا ☕",  cats: ["cafe"],            frac: 0.30 },
+    { key: "lunch",   time: "غدا بالبحر 🍽️",      cats: ["restaurant"],      frac: 0.45 },
+    { key: "sea2",    time: "غروب الكورنيش 🌅",   cats: ["sea"],             frac: 0.10 }
+  ],
+  food: [
+    { key: "meal1",   time: "الوجبة الأولى 🍳", cats: ["restaurant", "cafe"], frac: 0.40 },
+    { key: "meal2",   time: "الوجبة التانية 🍽️", cats: ["restaurant"],        frac: 0.40 },
+    { key: "dessert", time: "الحلو 🍰",          cats: ["dessert", "cafe"],   frac: 0.20 }
+  ]
+};
+
+function rng(seed) {
+  let s = seed >>> 0;
+  return function () {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+/**
+ * يولّد خطة يوم من ملف الأماكن.
+ * @param {object} opts { budget, area, type, seed }
+ * @returns { stops: [...], total, budget }
+ */
+function generatePlan(opts, places) {
+  const budget = Math.max(0, Number(opts.budget) || 0);
+  const area = opts.area || "any";
+  const type = SLOT_TEMPLATES[opts.type] ? opts.type : "mixed";
+  const rand = rng(opts.seed != null ? opts.seed : Date.now());
+
+  const inArea = (p) => area === "any" || p.area === area;
+
+  const slots = SLOT_TEMPLATES[type];
+  const used = new Set();
+  const stops = [];
+
+  for (const slot of slots) {
+    const allocated = budget * slot.frac;
+    // مرشحين من نفس المنطقة الأول
+    let candidates = places.filter((p) =>
+      slot.cats.includes(p.category) && inArea(p) && !used.has(p.name_en)
+    );
+    // لو مفيش في المنطقة، وسّع لكل إسكندرية
+    if (candidates.length === 0) {
+      candidates = places.filter((p) =>
+        slot.cats.includes(p.category) && !used.has(p.name_en)
+      );
+    }
+    if (candidates.length === 0) continue;
+
+    // فضّل اللي سعره داخل الميزانية المخصصة للمحطة
+    const fitting = candidates.filter((p) => p.price_min <= allocated * 1.25);
+    const pool = fitting.length > 0 ? fitting : candidates;
+
+    // اختيار: تقييم أعلى + عشوائية
+    const scored = pool
+      .map((p) => ({ p, score: (p.rating || 3.5) * 10 + rand() * 15 }))
+      .sort((a, b) => b.score - a.score);
+    const pick = scored[0].p;
+    used.add(pick.name_en);
+
+    // التكلفة التقديرية: نقطة وسطية بين أقل وأعلى سعر، مقيدة بالميزانية
+    let est;
+    if (pick.price_max === 0 || (pick.price_min === 0 && pick.price_max <= 50)) {
+      est = pick.price_max; // أماكن شبه مجانية
+    } else {
+      const mid = (pick.price_min + pick.price_max) / 2;
+      est = Math.round(Math.min(Math.max(mid, pick.price_min), allocated > 0 ? Math.max(allocated, pick.price_min) : pick.price_min));
+    }
+
+    stops.push({
+      time: slot.time,
+      place: pick,
+      est: Math.max(0, Math.round(est))
+    });
+  }
+
+  const total = stops.reduce((s, st) => s + st.est, 0);
+  return { stops, total, budget };
+}
+
+// Export for Node testing (no-op in browser)
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { generatePlan, SLOT_TEMPLATES };
+}
+
+// ---------------------------------------------------------------------------
+// واجهة الموقع (browser only)
+// ---------------------------------------------------------------------------
+if (typeof document !== "undefined") {
+  document.addEventListener("DOMContentLoaded", () => {
+    document.title = SITE_NAME;
+    document.getElementById("site-title").textContent = SITE_NAME;
+
+    // تعبئة المناطق
+    const areaSel = document.getElementById("area");
+    AREAS.forEach((a) => {
+      const opt = document.createElement("option");
+      opt.value = a.id;
+      opt.textContent = a.label;
+      areaSel.appendChild(opt);
+    });
+
+    // نوع الفسحة
+    let outingType = "mixed";
+    document.querySelectorAll("#outing-type .pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        document.querySelectorAll("#outing-type .pill").forEach((x) => x.classList.remove("active"));
+        pill.classList.add("active");
+        outingType = pill.dataset.type;
+      });
+    });
+
+    let lastPlan = null;
+    let lastInputs = null;
+
+    function fmt(n) { return n.toLocaleString("ar-EG"); }
+
+    function render(plan, name) {
+      const section = document.getElementById("plan-section");
+      const greeting = document.getElementById("plan-greeting");
+      const timeline = document.getElementById("timeline");
+      timeline.innerHTML = "";
+
+      greeting.textContent = name
+        ? `يومك جاهز يا ${name}! 🎉`
+        : "يومك جاهز! 🎉";
+
+      if (plan.stops.length === 0) {
+        timeline.innerHTML = `<div class="card"><p>للأسف ملقيناش أماكن مناسبة للاختيارات دي دلوقتي 😅 جرّب منطقة تانية أو نوع فسحة مختلف.</p></div>`;
+      }
+
+      plan.stops.forEach((st, i) => {
+        const p = st.place;
+        const isFree = st.est === 0;
+        const el = document.createElement("div");
+        el.className = "stop";
+        el.innerHTML = `
+          <div class="stop-time">${i + 1}. ${st.time}</div>
+          <div class="stop-name">${p.name_ar}</div>
+          <div><span class="stop-cat">${CATEGORY_LABELS[p.category] || p.category}</span></div>
+          <div class="stop-why">${p.why || ""}</div>
+          <div class="stop-footer">
+            <span class="stop-price ${isFree ? "free" : ""}">${
+              isFree ? "بلاش! 🎁" : `حوالي ${fmt(p.price_min)} - ${fmt(p.price_max)} جنيه`
+            }</span>
+            <a class="maps-link" href="${p.maps_url}" target="_blank" rel="noopener">📍 الموقع</a>
+          </div>`;
+        timeline.appendChild(el);
+      });
+
+      // الإجمالي مقابل الميزانية
+      const totalEl = document.getElementById("total-cost");
+      const fill = document.getElementById("budget-fill");
+      const note = document.getElementById("budget-note");
+      totalEl.textContent = `${fmt(plan.total)} جنيه`;
+      if (plan.budget > 0) {
+        const pct = Math.min(100, Math.round((plan.total / plan.budget) * 100));
+        fill.style.width = pct + "%";
+        const diff = plan.budget - plan.total;
+        if (diff >= 0) {
+          fill.classList.remove("over");
+          note.textContent = diff > 0
+            ? `كفاية وفاضل معاك حوالي ${fmt(diff)} جنيه 👌`
+            : `مظبوط على الميزانية بالظبط 👌`;
+        } else {
+          fill.classList.add("over");
+          note.textContent = `أعلى من ميزانيتك بحوالي ${fmt(-diff)} جنيه - دوس "دّور تاني" لو عايز أرخص 🔄`;
+        }
+      } else {
+        fill.style.width = "0%";
+        note.textContent = "";
+      }
+
+      section.classList.remove("hidden");
+      section.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function planText(plan, name, areaLabel) {
+      const lines = [];
+      lines.push(`${SITE_NAME} 🌊 - خطة يوم في إسكندرية`);
+      if (name) lines.push(`لـ ${name}`);
+      lines.push(`المنطقة: ${areaLabel}`);
+      lines.push("");
+      plan.stops.forEach((st, i) => {
+        const p = st.place;
+        const price = st.est === 0 ? "بلاش" : `${fmt(p.price_min)}-${fmt(p.price_max)} جنيه`;
+        lines.push(`${i + 1}. ${st.time} - ${p.name_ar} (${price})`);
+        lines.push(`   📍 ${p.maps_url}`);
+      });
+      lines.push("");
+      lines.push(`التكلفة التقريبية: ${fmt(plan.total)} جنيه${plan.budget ? ` من أصل ${fmt(plan.budget)}` : ""}`);
+      lines.push(`خطط فسحتك من هنا: ${location.href}`);
+      return lines.join("\n");
+    }
+
+    function run(newSeed) {
+      const budget = document.getElementById("budget").value;
+      const area = areaSel.value;
+      const name = document.getElementById("username").value.trim();
+      const seed = newSeed ? Math.floor(Math.random() * 1e9) : (lastInputs && lastInputs.seed);
+      lastInputs = { budget, area, type: outingType, seed, name };
+      const plan = generatePlan({ budget, area, type: outingType, seed }, PLACES);
+      lastPlan = plan;
+      render(plan, name);
+    }
+
+    document.getElementById("generate").addEventListener("click", () => run(true));
+    document.getElementById("reshuffle").addEventListener("click", () => run(true));
+
+    document.getElementById("share").addEventListener("click", () => {
+      if (!lastPlan) return;
+      const areaLabel = AREAS.find((a) => a.id === (lastInputs.area || "any")).label;
+      const text = planText(lastPlan, lastInputs.name, areaLabel);
+      window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
+    });
+  });
+}
