@@ -11,6 +11,7 @@ const CATEGORY_LABELS = {
   activity: "مكان / نشاط 📸"
 };
 
+
 // المناطق القريبة من بعضها (ترتيب من الأقرب للأبعد) - تُستخدم عند نقص منطقة معينة
 const NEARBY = {
   "agami":         ["bahary", "miami-mandara", "san-stefano"],
@@ -31,33 +32,65 @@ function isSeaSpot(p) {
     (p.tags || []).some((t) => /بحر|كورنيش/.test(t));
 }
 
-// قوالب اليوم: نوع الفسحة المختار هو اللي يفرض المحطات الأساسية، والتصنيفات
-// التانية تكملية بس (حلو أو قهوة بعد الأكل). كل محطة: cats أساسية + backup
-// احتياطي + strict (نلتزم بالتصنيف حتى لو خرجنا بره المنطقة) + preferSea.
+// قوالب اليوم لكل وضع (صبح / ليل): نوع الفسحة المختار هو اللي يفرض المحطات
+// الأساسية، والتصنيفات التانية تكملية بس. المحطات مرتبة من أول اليوم لآخره.
+// كل محطة: cats أساسية + backup احتياطي + strict (نلتزم بالتصنيف حتى لو خرجنا
+// بره المنطقة) + preferSea (نفضّل أماكن البحر جوه نفس الطبقة).
 const SLOT_TEMPLATES = {
-  mixed: [
-    { key: "coffee",  time: "الصبح ☀️",    cats: ["cafe"],    backup: ["dessert"],          frac: 0.20 },
-    { key: "lunch",   time: "الضهر 🍽️",    cats: ["restaurant"], backup: ["cafe"],          frac: 0.45 },
-    { key: "sea",     time: "بالعصرية 🌊", cats: ["sea"],     backup: ["activity"], strict: true, frac: 0.10 },
-    { key: "dessert", time: "بالليل 🌙",   cats: ["dessert"], backup: ["cafe"],              frac: 0.25 }
-  ],
-  cafes: [
-    { key: "cafe1",   time: "قعدة الصبح ☕", cats: ["cafe"],    backup: ["dessert"],      frac: 0.38 },
-    { key: "cafe2",   time: "قعدة العصرية 🌤️",      cats: ["cafe"],    backup: ["dessert"],      frac: 0.32 },
-    { key: "dessert", time: "الختام بالليل 🍰",        cats: ["dessert"], backup: ["cafe"],         frac: 0.30 }
-  ],
-  sea: [
-    { key: "sea1",    time: "الصبح على البحر 🌊", cats: ["sea"],        strict: true,  frac: 0.15 },
-    { key: "coffee",  time: "قهوة الضهرية على الهوا ☕",  cats: ["cafe"],       preferSea: true, frac: 0.25 },
-    { key: "lunch",   time: "غدا بالبحر 🍽️",      cats: ["restaurant"], preferSea: true, frac: 0.45 },
-    { key: "sea2",    time: "غروب الكورنيش 🌅",   cats: ["sea"],        strict: true, backup: ["dessert", "cafe"], frac: 0.15 }
-  ],
-  food: [
-    { key: "meal1",   time: "فطار الصبح 🍳", cats: ["restaurant"], backup: [],           frac: 0.35 },
-    { key: "meal2",   time: "غدا الضهر 🍽️", cats: ["restaurant"], backup: [],           frac: 0.30 },
-    { key: "dessert", time: "حلو بالعصرية 🍰",          cats: ["dessert"],    backup: ["cafe"],     frac: 0.20 },
-    { key: "coffee",  time: "قهوة بالليل ☕", cats: ["cafe"],       backup: ["dessert"],  frac: 0.15 }
-  ]
+  mixed: {
+    morning: [
+      { key: "coffee",   time: "قهوة الصبح ☀️",    cats: ["cafe"],       backup: ["dessert"],   frac: 0.20 },
+      { key: "activity", time: "نشاط الضهر 🌊",    cats: ["sea"],        backup: ["activity"], strict: true, frac: 0.10 },
+      { key: "lunch",    time: "غدا الضهر 🍽️",     cats: ["restaurant"], backup: ["cafe"],      frac: 0.45 },
+      { key: "dessert",  time: "حلو العصرية 🍰",   cats: ["dessert"],    backup: ["cafe"],      frac: 0.25 }
+    ],
+    night: [
+      { key: "sunset",   time: "لفة الغروب 🌅",    cats: ["sea"],        backup: ["cafe"], strict: true, frac: 0.10 },
+      { key: "dinner",   time: "العشا 🍽️",          cats: ["restaurant"], backup: ["cafe"], frac: 0.45 },
+      { key: "dessert",  time: "الحلو 🍰",          cats: ["dessert"],    backup: ["cafe"], frac: 0.20 },
+      { key: "sahra",    time: "السهرة 🌙",         cats: ["cafe", "activity"], backup: [], frac: 0.25 }
+    ]
+  },
+  cafes: {
+    morning: [
+      { key: "cafe1",    time: "قعدة الصبح ☕",     cats: ["cafe"],    backup: ["dessert"], frac: 0.38 },
+      { key: "cafe2",    time: "قعدة الضهر 🌤️",     cats: ["cafe"],    backup: ["dessert"], frac: 0.32 },
+      { key: "dessert",  time: "الختام 🍰",         cats: ["dessert"], backup: ["cafe"],    frac: 0.30 }
+    ],
+    night: [
+      { key: "cafe1",    time: "قعدة الغروب ☕",    cats: ["cafe"],    backup: ["dessert"], frac: 0.35 },
+      { key: "cafe2",    time: "قعدة السهرة 🌙",    cats: ["cafe"],    backup: ["dessert"], frac: 0.35 },
+      { key: "dessert",  time: "الحلو بالليل 🍰",   cats: ["dessert"], backup: ["cafe"],    frac: 0.30 }
+    ]
+  },
+  sea: {
+    morning: [
+      { key: "sea1",     time: "الصبح على البحر 🌊",       cats: ["sea"],        strict: true, backup: ["activity"], frac: 0.15 },
+      { key: "coffee",   time: "قهوة الضهرية ☕",          cats: ["cafe"],       preferSea: true, backup: [], frac: 0.25 },
+      { key: "lunch",    time: "غدا بالبحر 🍽️",            cats: ["restaurant"], preferSea: true, backup: ["cafe"], frac: 0.45 },
+      { key: "sea2",     time: "العصرية على الكورنيش 🌤️",  cats: ["sea"],        strict: true, backup: ["dessert", "cafe"], frac: 0.15 }
+    ],
+    night: [
+      { key: "sea1",     time: "غروب الكورنيش 🌅",         cats: ["sea"],        strict: true, backup: ["activity"], frac: 0.10 },
+      { key: "coffee",   time: "قهوة على الهوا ☕",        cats: ["cafe"],       preferSea: true, backup: [], frac: 0.25 },
+      { key: "dinner",   time: "عشا بالبحر 🍽️",            cats: ["restaurant"], preferSea: true, backup: ["cafe"], frac: 0.50 },
+      { key: "sea2",     time: "السهرة على البحر 🌙",      cats: ["sea"],        strict: true, backup: ["cafe"], frac: 0.15 }
+    ]
+  },
+  food: {
+    morning: [
+      { key: "meal1",    time: "فطار الصبح 🍳",     cats: ["restaurant"], backup: [],          frac: 0.35 },
+      { key: "meal2",    time: "غدا الضهر 🍽️",      cats: ["restaurant"], backup: [],          frac: 0.30 },
+      { key: "dessert",  time: "حلو بالعصرية 🍰",   cats: ["dessert"],    backup: ["cafe"],    frac: 0.20 },
+      { key: "coffee",   time: "قهوة بعد الأكل ☕", cats: ["cafe"],       backup: ["dessert"], frac: 0.15 }
+    ],
+    night: [
+      { key: "coffee",   time: "قهوة الغروب ☕",    cats: ["cafe"],       backup: ["dessert"], frac: 0.15 },
+      { key: "meal1",    time: "العشا 🍽️",          cats: ["restaurant"], backup: [],          frac: 0.45 },
+      { key: "dessert",  time: "الحلو بالليل 🍰",   cats: ["dessert"],    backup: ["cafe"],    frac: 0.20 },
+      { key: "meal2",    time: "لقمة السهرة 🌙",    cats: ["restaurant"], backup: ["cafe"],    frac: 0.20 }
+    ]
+  }
 };
 
 function rng(seed) {
@@ -82,17 +115,16 @@ function slotCandidates(slot, area, places, used) {
     places.filter((p) => areaIds.includes(p.area) && match(cats, p));
   const cats = slot.cats;
   const backup = slot.backup || [];
+  const allIds = (typeof AREAS !== "undefined" ? AREAS.map((a) => a.id) : Object.keys(NEARBY));
 
   if (area === "any") {
-    const allIds = (typeof AREAS !== "undefined" ? AREAS.map((a) => a.id) : Object.keys(NEARBY));
     const tiers = [inAreas(cats, allIds)];
     if (backup.length) tiers.push(inAreas(backup, allIds));
     return tiers.filter((t) => t.length > 0);
   }
 
   const near = NEARBY[area] || [];
-  const allAreas = (typeof AREAS !== "undefined" ? AREAS.map((a) => a.id) : Object.keys(NEARBY));
-  const rest = allAreas.filter((id) => id !== area && !near.includes(id) && id !== "any");
+  const rest = allIds.filter((id) => id !== area && !near.includes(id) && id !== "any");
   const tiers = [];
   if (slot.strict) {
     tiers.push(inAreas(cats, [area]));
@@ -116,16 +148,17 @@ function slotCandidates(slot, area, places, used) {
 
 /**
  * يولّد خطة يوم من ملف الأماكن.
- * @param {object} opts { budget, area, type, seed }
+ * @param {object} opts { budget, area, type, mode ("morning"|"night"), seed }
  * @returns { stops: [...], total, budget }
  */
 function generatePlan(opts, places) {
   const budget = Math.max(0, Number(opts.budget) || 0);
   const area = opts.area || "any";
   const type = SLOT_TEMPLATES[opts.type] ? opts.type : "mixed";
+  const mode = opts.mode === "night" ? "night" : "morning";
   const rand = rng(opts.seed != null ? opts.seed : Date.now());
 
-  const slots = SLOT_TEMPLATES[type];
+  const slots = SLOT_TEMPLATES[type][mode];
   const used = new Set();
   const stops = [];
 
@@ -194,6 +227,18 @@ if (typeof document !== "undefined") {
     });
 
     // نوع الفسحة
+    // صبح ولا ليل: الافتراضي على حسب الساعة، والسؤال ظاهر في أول الفورم
+    let dayMode = (() => { const h = new Date().getHours(); return (h >= 6 && h < 16) ? "morning" : "night"; })();
+    const modePills = document.querySelectorAll("#day-mode .pill");
+    modePills.forEach((pill) => {
+      if (pill.dataset.mode === dayMode) pill.classList.add("active");
+      pill.addEventListener("click", () => {
+        modePills.forEach((x) => x.classList.remove("active"));
+        pill.classList.add("active");
+        dayMode = pill.dataset.mode;
+      });
+    });
+
     let outingType = "mixed";
     document.querySelectorAll("#outing-type .pill").forEach((pill) => {
       pill.addEventListener("click", () => {
@@ -268,11 +313,12 @@ if (typeof document !== "undefined") {
       section.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
-    function planText(plan, name, areaLabel) {
+    function planText(plan, name, areaLabel, modeLabel) {
       const lines = [];
       lines.push(`${SITE_NAME} 🌊 - خطة يوم في إسكندرية`);
       if (name) lines.push(`لـ ${name}`);
       lines.push(`المنطقة: ${areaLabel}`);
+      if (modeLabel) lines.push(`الخروجة: ${modeLabel}`);
       lines.push("");
       plan.stops.forEach((st, i) => {
         const p = st.place;
@@ -291,8 +337,8 @@ if (typeof document !== "undefined") {
       const area = areaSel.value;
       const name = document.getElementById("username").value.trim();
       const seed = newSeed ? Math.floor(Math.random() * 1e9) : (lastInputs && lastInputs.seed);
-      lastInputs = { budget, area, type: outingType, seed, name };
-      const plan = generatePlan({ budget, area, type: outingType, seed }, PLACES);
+      lastInputs = { budget, area, type: outingType, mode: dayMode, seed, name };
+      const plan = generatePlan({ budget, area, type: outingType, mode: dayMode, seed }, PLACES);
       lastPlan = plan;
       render(plan, name);
     }
@@ -303,8 +349,9 @@ if (typeof document !== "undefined") {
     document.getElementById("share").addEventListener("click", () => {
       if (!lastPlan) return;
       const areaLabel = AREAS.find((a) => a.id === (lastInputs.area || "any")).label;
-      const text = planText(lastPlan, lastInputs.name, areaLabel);
+      const modeLabel = lastInputs.mode === "night" ? "ليل 🌙" : "صبح 🌅";
+      const text = planText(lastPlan, lastInputs.name, areaLabel, modeLabel);
       window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
     });
   });
-        }
+}
