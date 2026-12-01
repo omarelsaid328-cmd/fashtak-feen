@@ -8,12 +8,26 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=12">
+<link rel="stylesheet" href="styles.css?v=13">
 </head>
 <body>
+<div class="welcome" id="welcome" hidden>
+  <div class="welcome-in">
+    <div class="logo-badge"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9c2.5-2.5 5-2.5 7.5 0s5 2.5 7.5 0 3-1.5 5-.5"/><path d="M2 14c2.5-2.5 5-2.5 7.5 0s5 2.5 7.5 0 3-1.5 5-.5"/><path d="M2 19c2.5-2.5 5-2.5 7.5 0s5 2.5 7.5 0 3-1.5 5-.5"/></svg></div>
+    <h2>فسحتك فين</h2>
+    <p>قولنا معاك كام وعايز تخرج فين، ونظبطلك يومك في إسكندرية.</p>
+    <ul>
+      <li>خطة بالترتيب والمواعيد على قد ميزانيتك</li>
+      <li>اقتراحات من أماكن حقيقية في بياناتنا، من غير تخمين</li>
+      <li>ابعتها للشلة واتساب أو احفظها كصورة</li>
+    </ul>
+    <button type="button" id="welcome-go">يلا نبدأ</button>
+  </div>
+</div>
 <header class="hero">
   <div class="hero-inner">
-    <div class="logo-badge">🌊</div>
+    <button type="button" class="theme-btn" id="theme-btn" aria-label="تبديل الوضع الليلي"></button>
+    <div class="logo-badge"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9c2.5-2.5 5-2.5 7.5 0s5 2.5 7.5 0 3-1.5 5-.5"/><path d="M2 14c2.5-2.5 5-2.5 7.5 0s5 2.5 7.5 0 3-1.5 5-.5"/><path d="M2 19c2.5-2.5 5-2.5 7.5 0s5 2.5 7.5 0 3-1.5 5-.5"/></svg></div>
     <h1 id="site-title">فسحتك فين</h1>
     <p class="tagline">قولنا معاك كام وعايز تخرج فين... وإحنا نظبطلك يومك في إسكندرية 🇪🇬</p>
   </div>
@@ -21,13 +35,13 @@
 
 <main>
   <nav class="tabs" id="tabs">
-    <button type="button" class="tab active" data-tab="plan">✨ خطّط</button>
-    <button type="button" class="tab" data-tab="saved">📒 فسحاتي <span id="saved-count"></span></button>
+    <button type="button" class="tab active" data-tab="plan"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg> خطّط</button>
+    <button type="button" class="tab" data-tab="saved"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg> فسحاتي <span id="saved-count"></span></button>
   </nav>
 
   <section class="card form-card" id="form-section">
     <div class="challenge hidden" id="challenge"></div>
-    <button type="button" id="surprise" class="cta secondary surprise">🎲 فاجئني</button>
+    <button type="button" id="surprise" class="cta secondary surprise"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="15.5" cy="15.5" r=".6"/></svg> فاجئني</button>
     <p class="flow-hint surprise-line" id="dice-line"></p>
     <div class="field">
       <span class="field-label">🧭 تحب تخطط ازاي؟</span>
@@ -201,7 +215,7 @@
   <p class="credit">بيانات الجو من <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a></p>
 </footer>
 
-<script src="places.js?v=12"></script>
-<script src="app.js?v=12"></script>
+<script src="places.js?v=13"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>
