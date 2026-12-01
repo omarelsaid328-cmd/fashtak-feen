@@ -932,6 +932,137 @@ if (typeof document !== "undefined") {
     }
     document.querySelectorAll("#tabs .tab").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.tab)));
 
+
+    // ---------------- فسحة الشلة (من غير سيرفر): الخطة جوه اللينك، والأصوات بترجع برسائل واتساب ----------------
+    function b64enc(obj) {
+      return btoa(unescape(encodeURIComponent(JSON.stringify(obj)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+    function b64dec(str) {
+      const b = str.replace(/-/g, "+").replace(/_/g, "/");
+      return JSON.parse(decodeURIComponent(escape(atob(b + "===".slice((b.length + 3) % 4)))));
+    }
+    function findPlace(en) { return PLACES.find((p) => p.name_en === en); }
+
+    document.getElementById("group-plan").addEventListener("click", () => {
+      if (!lastPlan || !lastPlan.stops.length) return;
+      const g = {
+        v: 1, id: Math.random().toString(36).slice(2, 8),
+        m: lastInputs.mode, t: lastInputs.type, b: lastPlan.budget, n: lastInputs.name || "",
+        s: []
+      };
+      // نفس المكان ميتعرضش في محطتين: بنتتبع كل اللي اتعرض
+      const offered = new Set(lastPlan.stops.map((st) => st.place.name_en));
+      lastPlan.stops.forEach((st) => {
+        const alts = alternativesFor(st).filter((p) => !offered.has(p.name_en)).slice(0, 2);
+        alts.forEach((p) => offered.add(p.name_en));
+        g.s.push([st.key, [st.place.name_en].concat(alts.map((p) => p.name_en))]);
+      });
+      const link = location.origin + location.pathname + "?g=" + b64enc(g);
+      const lines = [];
+      lines.push(`${SITE_NAME} 🌊 - صوّتوا على فسحتنا 🗳️`);
+      if (g.n) lines.push(`من ${g.n}`);
+      lines.push("افتح اللينك واختار اللي يعجبك من كل محطة وابعت صوتك:");
+      lines.push(link);
+      window.open("https://wa.me/?text=" + encodeURIComponent(lines.join("\n")), "_blank", "noopener");
+    });
+
+    // شاشة التصويت (بتظهر لما يفتح اللينك ?g=...)
+    function initVote(code) {
+      let g;
+      try { g = b64dec(code); } catch (e) { g = null; }
+      const tpl = g && SLOT_TEMPLATES[g.t] && SLOT_TEMPLATES[g.t][g.m === "night" ? "night" : "morning"];
+      const valid = g && g.v === 1 && tpl && Array.isArray(g.s) && g.s.length &&
+        g.s.every((x) => Array.isArray(x[1]) && x[1].length && x[1].every(findPlace) && tpl.find((sl) => sl.key === x[0]));
+      ["tabs", "form-section", "plan-section", "saved-section"].forEach((id) => document.getElementById(id).classList.add("hidden"));
+      const sec = document.getElementById("vote-section");
+      sec.classList.remove("hidden");
+      if (!valid) {
+        document.getElementById("vote-title").textContent = "اللينك ده مش شغال 😕";
+        document.getElementById("vote-sub").textContent = "ممكن يكون اتقطع أو الأماكن اتحدثت. اطلب من صاحب الخطة يبعته تاني.";
+        document.querySelectorAll("#vote-section .card").forEach((x) => x.classList.add("hidden"));
+        return;
+      }
+      document.getElementById("vote-sub").textContent =
+        (g.n ? `${g.n} عامل خطة ويسألك تختار.` : "اختار أحلى مكان لكل محطة.") + " أول اختيار هو اقتراح صاحب الخطة.";
+      const slotOf = (key) => tpl.find((sl) => sl.key === key);
+      const choice = g.s.map(() => 0);
+      const box = document.getElementById("vote-stops");
+      g.s.forEach((x, i) => {
+        const sl = slotOf(x[0]);
+        const card = document.createElement("div");
+        card.className = "card vote-stop";
+        card.innerHTML = `<div class="vote-stop-title">${i + 1}. ${sl.time}</div>`;
+        x[1].forEach((en, k) => {
+          const p = findPlace(en);
+          const b = document.createElement("button");
+          b.type = "button"; b.className = "vote-opt" + (k === 0 ? " on" : "");
+          b.innerHTML = `<span class="vo-name">${p.name_ar}${k === 0 ? ' <span class="vo-tag">اقتراح صاحب الخطة</span>' : ""}</span><span class="vo-meta">${p.price_max === 0 ? "بلاش" : `حوالي ${fmt(p.price_min)} - ${fmt(p.price_max)} جنيه`}${p.rating ? ` · ⭐ ${p.rating}` : ""}</span>`;
+          b.addEventListener("click", () => {
+            choice[i] = k;
+            card.querySelectorAll(".vote-opt").forEach((o, j) => o.classList.toggle("on", j === k));
+          });
+          card.appendChild(b);
+        });
+        box.appendChild(card);
+      });
+
+      document.getElementById("vote-send").addEventListener("click", () => {
+        const name = document.getElementById("voter-name").value.trim().replace(/[|\n]/g, " ") || "صاحبك";
+        const bud = parseInt(document.getElementById("voter-budget").value, 10);
+        const lines = [`صوّتّ في فسحة الشلة 🗳️ (${name})`];
+        g.s.forEach((x, i) => lines.push(`${i + 1}. ${slotOf(x[0]).time}: ${findPlace(x[1][choice[i]]).name_ar}`));
+        if (bud > 0) lines.push(`ميزانيتي: ${fmt(bud)} جنيه`);
+        lines.push("");
+        lines.push(`كود الصوت (متمسحوش): FF1|${g.id}|${name}|${choice.join(",")}${bud > 0 ? "|B" + bud : ""}`);
+        window.open("https://wa.me/?text=" + encodeURIComponent(lines.join("\n")), "_blank", "noopener");
+      });
+
+      document.getElementById("tally-run").addEventListener("click", () => {
+        const txt = document.getElementById("tally-input").value;
+        const re = /FF1\|([a-z0-9]+)\|([^|\n]*)\|([0-9,]+)(?:\|B(\d+))?/g;
+        const votes = new Map();
+        let m, ignored = 0;
+        while ((m = re.exec(txt))) {
+          const ch = m[3].split(",").map(Number);
+          if (m[1] !== g.id || ch.length !== g.s.length || ch.some((c, i) => !(c >= 0 && c < g.s[i][1].length))) { ignored++; continue; }
+          votes.set(m[2].trim() || ("v" + votes.size), { ch, b: m[4] ? Number(m[4]) : null });
+        }
+        const out = document.getElementById("tally-out");
+        if (!votes.size) { out.innerHTML = `<p class="tally-row">مفيش أصوات صالحة في الرسائل دي${ignored ? ` (اتجاهلنا ${fmt(ignored)} لأنها لفسحة تانية أو ناقصة)` : ""}.</p>`; return; }
+        const arr = [...votes.values()];
+        const winners = g.s.map((x, i) => {
+          const cnt = x[1].map(() => 0);
+          arr.forEach((v) => cnt[v.ch[i]]++);
+          let w = 0; cnt.forEach((c, k) => { if (c > cnt[w]) w = k; }); // التعادل لصالح اقتراح صاحب الخطة
+          return { w, cnt };
+        });
+        let html = `<p class="tally-row"><b>${fmt(arr.length)}</b> صوت${ignored ? ` (اتجاهلنا ${fmt(ignored)})` : ""}. التعادل بيروح لاقتراح صاحب الخطة.</p>`;
+        let total = 0;
+        g.s.forEach((x, i) => {
+          const p = findPlace(x[1][winners[i].w]);
+          const sl = slotOf(x[0]);
+          total += estimateCost(p, (g.b || 0) * sl.frac);
+          html += `<div class="tally-row">${i + 1}. ${sl.time}: <b>${p.name_ar}</b> (${fmt(winners[i].cnt[winners[i].w])} من ${fmt(arr.length)})</div>`;
+        });
+        html += `<div class="tally-final"><div class="tally-row">التكلفة التقريبية للفرد: <b>${fmt(total)} جنيه</b></div>`;
+        const budgets = arr.map((v) => v.b).filter((b) => b);
+        if (budgets.length) {
+          const mn = Math.min(...budgets);
+          html += `<div class="tally-row">أقل ميزانية وصلت: ${fmt(mn)} جنيه (${fmt(budgets.length)} من ${fmt(arr.length)} ذكروا ميزانية). ${total <= mn ? "الخطة داخلها 👌" : "الخطة أعلى منها بحوالي " + fmt(total - mn) + " جنيه، فكّر تبدّل محطة."}</div>`;
+        }
+        html += `<button type="button" class="cta whatsapp" id="tally-share">📤 ابعت الخطة النهائية للشلة</button></div>`;
+        out.innerHTML = html;
+        document.getElementById("tally-share").addEventListener("click", () => {
+          const lines = [`${SITE_NAME} 🌊 - الخطة النهائية بعد التصويت 🎉`];
+          g.s.forEach((x, i) => { const p = findPlace(x[1][winners[i].w]); lines.push(`${i + 1}. ${slotOf(x[0]).time} - ${p.name_ar}`); lines.push(`   📍 ${p.maps_url}`); });
+          lines.push(`التكلفة التقريبية للفرد: ${fmt(total)} جنيه`);
+          window.open("https://wa.me/?text=" + encodeURIComponent(lines.join("\n")), "_blank", "noopener");
+        });
+      });
+    }
+    const gParam = new URLSearchParams(location.search).get("g");
+    if (gParam) initVote(gParam);
+
     document.getElementById("generate").addEventListener("click", () => { Promise.resolve(weatherOn ? weatherPending : null).then(() => run(true)); });
     document.getElementById("reshuffle").addEventListener("click", () => { Promise.resolve(weatherOn ? weatherPending : null).then(() => run(true)); });
 
