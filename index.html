@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=7">
+<link rel="stylesheet" href="styles.css?v=8">
 </head>
 <body>
 <header class="hero">
@@ -51,6 +51,15 @@
         <span class="input-suffix">جنيه</span>
       </div>
     </label>
+
+    <div class="field" id="car-field">
+      <span class="field-label">🚗 هتتحرك ازاي؟</span>
+      <div class="pills" id="carmode">
+        <button type="button" class="pill active" data-walk="0">عادي</button>
+        <button type="button" class="pill" data-walk="1">من غير عربية 🚶</button>
+      </div>
+      <p class="flow-hint" id="car-hint"></p>
+    </div>
 
     <label class="field" id="area-field">
       <span class="field-label">📍 عايز تخرج فين؟</span>
@@ -103,6 +112,16 @@
     <p id="plan-note" class="plan-note"></p>
     <div id="timeline" class="timeline"></div>
 
+    <div class="card map-card hidden" id="map-card">
+      <div class="map-title">🗺️ مسار اليوم بالترتيب</div>
+      <div id="route-map"></div>
+      <div class="map-legend" id="map-legend"></div>
+      <div class="map-foot">
+        <a id="gmaps-route" class="maps-link" href="#" target="_blank" rel="noopener">افتح المسار في خرائط جوجل</a>
+      </div>
+      <p class="map-note" id="map-note"></p>
+    </div>
+
     <div class="card total-card">
       <div class="total-row">
         <span>التكلفة التقريبية</span>
@@ -117,7 +136,7 @@
       <button id="share" class="cta whatsapp">📤 ابعتها واتساب</button>
     </div>
     <button id="save-plan" class="cta save">💾 احفظ في فسحاتي</button>
-    <p class="fine-print">الأسعار تقريبية وممكن تتغير حسب المكان والطلب.</p>
+    <p class="fine-print">الأسعار تقريبية وممكن تتغير حسب المكان والطلب. الأوقات اقتراح بس ومواعيد فتح الأماكن مش في بياناتنا، فاتأكد قبل ما تروح.</p>
   </section>
 </main>
 
@@ -125,7 +144,7 @@
   <p>صنع بحب في إسكندرية 🌊</p>
 </footer>
 
-<script src="places.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="places.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>
