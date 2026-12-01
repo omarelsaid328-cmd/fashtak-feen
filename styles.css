@@ -472,3 +472,55 @@ html[data-theme="night"] .stop-thumb.cat-sea { color: #86b3bf; } html[data-theme
 .stop-photo figcaption { font-size: 11px; color: var(--muted); padding: 6px 12px; line-height: 1.6; }
 .stop-photo figcaption a { color: var(--muted); text-decoration: underline; }
 .stop-photo ~ .stop-time, .stop-photo ~ .stop-name { padding-left: 0; }
+
+/* ===== v19: هوية شمّة هوا ===== */
+:root{--radius:12px}
+body{font-family:'IBM Plex Sans Arabic','Cairo',system-ui,sans-serif}
+button,input,select,textarea{font-family:inherit}
+.en,.lp-e,.hd-e,.lp-ey,.lp-areas i{font-family:'Fraunces',Georgia,serif}
+/* الهيدر */
+.hero{padding:26px 24px 72px;text-align:right;border-radius:0}
+.hero h1::after{display:none}
+.hd-mark{display:flex;align-items:center;gap:12px}
+.hd-mark .lp-arch{width:40px;height:40px;flex:none;color:#f3ede2}
+.hero h1{font-family:'Reem Kufi',sans-serif;font-size:27px;font-weight:700;line-height:1.05}
+.hd-e{display:block;font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;opacity:.7;margin-top:5px;direction:ltr;text-align:right}
+.hero .tagline{margin-top:14px;font-size:14.5px;max-width:300px}
+.theme-btn{top:22px}
+/* أقل تكرار في الاستدارة */
+.pill,.cta,.stop-tag,.stop-clock{border-radius:8px}
+.logo-badge{border-radius:10px}
+.cta{letter-spacing:0}
+/* الصفحة الأولى */
+html.lp-open,html.lp-open body{overflow:hidden}
+.welcome{display:block;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0;text-align:right;background:var(--bg);color:var(--ink);animation:wfade .5s ease both}
+.lp{max-width:420px;margin:0 auto;min-height:100%;font-size:16px;line-height:1.8}
+.lp-hero{background:#4a5140;color:#f3ede2;padding:26px 24px 0;position:relative;overflow:hidden}
+.lp-mark{display:flex;align-items:center;gap:12px}
+.lp-arch{width:40px;height:40px;flex:none}
+.lp-n{display:block;font:700 26px/1 'Reem Kufi',sans-serif}
+.lp-e{display:block;font-size:12px;letter-spacing:.14em;opacity:.7;text-transform:uppercase;margin-top:6px;direction:ltr;text-align:right}
+.lp-h1{font:600 36px/1.35 'Reem Kufi',sans-serif;margin:46px 0 12px}
+.lp-h1 em{font-style:normal;color:#e2a77f}
+.lp-lead{font-size:16px;opacity:.85;max-width:310px;margin:0}
+.welcome .lp-btn{display:inline-block;margin:26px 0 0;background:#b4633a;color:#fff8f0;font:600 17px 'IBM Plex Sans Arabic',sans-serif;padding:13px 32px;border-radius:4px;text-decoration:none;border:0;cursor:pointer;text-align:center;line-height:1.6}
+.lp-btn small{display:block;font-weight:400;font-size:12px;opacity:.85}
+.lp-sea{display:block;width:calc(100% + 48px);margin:30px -24px -1px;height:90px}
+.lp-sec{padding:44px 24px 0}
+.lp-ey{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#b4633a;direction:ltr;text-align:right;margin-bottom:6px}
+.lp-h2{font:600 25px/1.4 'IBM Plex Sans Arabic',sans-serif;margin:0 0 18px}
+.lp-steps{list-style:none;padding:0;margin:0;border-top:1px solid var(--line)}
+.lp-steps li{display:grid;grid-template-columns:44px 1fr;gap:6px;padding:18px 0;border-bottom:1px solid var(--line)}
+.lp-steps b{font:500 34px/1 'Fraunces',serif;color:#b4633a;direction:ltr}
+.lp-steps h4{font:600 17.5px/1.5 'IBM Plex Sans Arabic',sans-serif;margin:0}
+.lp-steps p{font-size:14.5px;color:var(--muted);line-height:1.75;margin:0}
+.lp-band{margin:44px 0 0;background:var(--soft);padding:34px 24px}
+.lp-band q{display:block;font:500 21px/1.6 'IBM Plex Sans Arabic',sans-serif;quotes:none}
+.lp-areas{columns:2;column-gap:20px;border-top:1px solid var(--line);padding-top:6px}
+.lp-areas span{display:flex;justify-content:space-between;align-items:baseline;padding:9px 0;border-bottom:1px dotted #cdbfa8;break-inside:avoid;font-size:15.5px}
+.lp-areas i{font-size:12px;color:var(--muted);direction:ltr}
+.lp-note{font-size:14px;color:var(--muted);margin:16px 0 0;border-right:3px solid #b4633a;padding:2px 12px 2px 0}
+.lp-tile{display:block;margin-top:36px}
+.lp-end{padding:8px 0 48px}
+html[data-theme="night"] .lp-sea path:last-child{fill:#1d211c}
+@media (prefers-reduced-motion: reduce){.welcome{animation:none}}
