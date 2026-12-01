@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=10">
+<link rel="stylesheet" href="styles.css?v=11">
 </head>
 <body>
 <header class="hero">
@@ -26,6 +26,9 @@
   </nav>
 
   <section class="card form-card" id="form-section">
+    <div class="challenge hidden" id="challenge"></div>
+    <button type="button" id="surprise" class="cta secondary surprise">🎲 فاجئني</button>
+    <p class="flow-hint surprise-line" id="dice-line"></p>
     <div class="field">
       <span class="field-label">🧭 تحب تخطط ازاي؟</span>
       <div class="pills" id="flow">
@@ -51,6 +54,15 @@
         <span class="input-suffix">جنيه</span>
       </div>
     </label>
+
+    <div class="field" id="gems-field">
+      <span class="field-label">💎 أماكن مش المعتادة</span>
+      <div class="pills" id="gems">
+        <button type="button" class="pill active" data-g="0">عادي</button>
+        <button type="button" class="pill" data-g="1">مش المعتاد</button>
+      </div>
+      <p class="flow-hint" id="gems-hint"></p>
+    </div>
 
     <div class="field" id="weather-field">
       <span class="field-label">🌦️ الجو</span>
@@ -132,6 +144,7 @@
   </section>
 
   <section id="saved-section" class="hidden">
+    <div class="card game" id="game"></div>
     <h2 class="plan-greeting">فسحاتك المحفوظة 📒</h2>
     <p class="fine-print saved-note">محفوظة على جهازك بس (مش على أي سيرفر)، ولو مسحت بيانات المتصفح هتتمسح.</p>
     <div id="saved-list"></div>
@@ -159,6 +172,17 @@
       </div>
       <div class="budget-bar"><div id="budget-fill" class="budget-fill"></div></div>
       <div id="budget-note" class="budget-note"></div>
+      <div class="split">
+        <div class="split-row">
+          <span>👥 عددكم</span>
+          <div class="stepper"><button type="button" id="ppl-minus" aria-label="أقل">−</button><strong id="ppl-n">١</strong><button type="button" id="ppl-plus" aria-label="أكتر">+</button></div>
+        </div>
+        <div id="group-total" class="split-line"></div>
+        <label class="split-bill"><span>الحساب الفعلي بعد الخروجة (اختياري)</span>
+          <div class="input-wrap"><input type="number" id="bill" inputmode="numeric" min="0" placeholder="مثال: 1200"><span class="input-suffix">جنيه</span></div>
+        </label>
+        <div id="bill-each" class="split-line"></div>
+      </div>
     </div>
 
     <div class="actions">
@@ -176,7 +200,7 @@
   <p class="credit">بيانات الجو من <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a></p>
 </footer>
 
-<script src="places.js?v=10"></script>
-<script src="app.js?v=10"></script>
+<script src="places.js?v=11"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>
