@@ -1227,5 +1227,67 @@ if (typeof document !== "undefined") {
       const text = planText(lastPlan, lastInputs.name, areaLabel, modeLabel);
       window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
     });
-  });
+
+    // ---------------- كارت الخطة كصورة (canvas، من غير سيرفر) ----------------
+    async function buildCard() {
+      try { await Promise.all([document.fonts.load("800 40px Cairo"), document.fonts.load("600 30px Cairo")]); } catch (e) { /* خط النظام */ }
+      const W = 1080, PAD = 72, ROW = 150;
+      const stops = lastPlan.stops;
+      const H = 340 + stops.length * ROW + 250;
+      const c = document.createElement("canvas"); c.width = W; c.height = H;
+      const x = c.getContext("2d");
+      x.direction = "rtl"; x.textAlign = "right";
+      const F = (w, px) => `${w} ${px}px Cairo, system-ui, sans-serif`;
+      x.fillStyle = "#f3ede2"; x.fillRect(0, 0, W, H);
+      x.fillStyle = "#4a5140"; x.fillRect(0, 0, W, 300);
+      x.fillStyle = "#f3ede2"; x.font = F(800, 84); x.fillText(SITE_NAME, W - PAD, 130);
+      const areaLabel = AREAS.find((a) => a.id === (lastInputs.area || "any")).label;
+      const modeLabel = lastInputs.mode === "night" ? "ليل" : "صبح";
+      x.font = F(600, 38); x.fillStyle = "rgba(243,237,226,.85)";
+      x.fillText(`${lastInputs.name ? "خطة " + lastInputs.name + " · " : ""}${areaLabel} · ${modeLabel}`, W - PAD, 205);
+      x.fillStyle = "#b4633a"; x.fillRect(W - PAD - 90, 240, 90, 5);
+      let y = 340;
+      stops.forEach((st, i) => {
+        const p = st.place;
+        x.fillStyle = "#fffdf8"; rr(x, PAD, y, W - PAD * 2, ROW - 20, 28); x.fill();
+        x.strokeStyle = "#e3d9c8"; x.lineWidth = 2; rr(x, PAD, y, W - PAD * 2, ROW - 20, 28); x.stroke();
+        x.fillStyle = "#b4633a"; x.beginPath(); x.arc(W - PAD - 55, y + 65, 32, 0, 7); x.fill();
+        x.fillStyle = "#fffdf8"; x.font = F(800, 34); x.textAlign = "center"; x.fillText(fmt(i + 1), W - PAD - 55, y + 77); x.textAlign = "right";
+        x.fillStyle = "#3a3128"; x.font = F(800, 40); x.fillText(fit(x, p.name_ar, 640), W - PAD - 120, y + 58);
+        x.fillStyle = "#96897a"; x.font = F(600, 30);
+        const price = st.est === 0 ? "بلاش" : `${fmt(p.price_min)}-${fmt(p.price_max)} جنيه`;
+        x.fillText(`${st.time} · ${price}`, W - PAD - 120, y + 106);
+        y += ROW;
+      });
+      y += 30;
+      x.fillStyle = "#4a5140"; x.font = F(800, 46);
+      x.fillText(`التكلفة التقريبية ${fmt(lastPlan.total)} جنيه${lastPlan.budget ? ` من ${fmt(lastPlan.budget)}` : ""}`, W - PAD, y + 50);
+      x.fillStyle = "#96897a"; x.font = F(600, 28);
+      x.fillText("الأسعار تقريبية، واتأكد من مواعيد الفتح قبل ما تروح", W - PAD, y + 110);
+      x.fillStyle = "#b4633a"; x.font = F(700, 30);
+      x.fillText("خطط فسحتك: omarelsaid328-cmd.github.io/fashtak-feen", W - PAD, y + 170);
+      return c;
+    }
+    function rr(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
+    function fit(x, t, maxW) { if (x.measureText(t).width <= maxW) return t; while (t.length > 3 && x.measureText(t + "…").width > maxW) t = t.slice(0, -1); return t + "…"; }
+    window.__buildCard = buildCard;
+    document.getElementById("share-img").addEventListener("click", async () => {
+      if (!lastPlan || !lastPlan.stops.length) return;
+      const btn = document.getElementById("share-img");
+      const old = btn.textContent; btn.textContent = "بنجهّز الصورة..."; btn.disabled = true;
+      try {
+        const c = await buildCard();
+        const blob = await new Promise((r) => c.toBlob(r, "image/png"));
+        const file = new File([blob], "fasha-plan.png", { type: "image/png" });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try { await navigator.share({ files: [file], text: SITE_NAME }); }
+          catch (e) { if (e && e.name !== "AbortError") throw e; }
+        } else {
+          const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "fasha-plan.png";
+          document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
         }
+      } catch (e) { alert("معرفناش نجهّز الصورة على المتصفح ده، جرّب زرار واتساب."); }
+      btn.textContent = old; btn.disabled = false;
+    });
+  });
+}
