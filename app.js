@@ -93,6 +93,38 @@ const SLOT_TEMPLATES = {
   }
 };
 
+
+// ---------------------------------------------------------------------------
+// إحداثيات حقيقية من رابط الخرائط (pin بس: !3d..!4d..). لو المكان ملوش pin
+// مش بنحسبله مسافة ولا بنحطه على الخريطة. مفيش تخمين.
+// ---------------------------------------------------------------------------
+function placeCoords(p) {
+  const m = /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/.exec(p.maps_url || "");
+  return m ? { lat: +m[1], lng: +m[2] } : null;
+}
+function distKm(a, b) {
+  const R = 6371, rad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * rad, dLng = (b.lng - a.lng) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+// مشي: أقصى مسافة خط مستقيم بين محطتين ورا بعض 0.8 كم، وبين أي محطتين في اليوم 1.2 كم
+const WALK_STEP_KM = 0.8, WALK_SPAN_KM = 1.2;
+function walkOk(p, prevPlaces) {
+  const c = placeCoords(p);
+  if (!c) return false;
+  for (let i = 0; i < prevPlaces.length; i++) {
+    const q = placeCoords(prevPlaces[i]);
+    if (!q) return false;
+    const d = distKm(c, q);
+    if (d > WALK_SPAN_KM) return false;
+    if (i === prevPlaces.length - 1 && d > WALK_STEP_KM) return false;
+  }
+  return true;
+}
+// تقدير دقايق المشي: سرعة 4.5 كم/س ومسار أطول من الخط المستقيم بـ30%
+function walkMinutes(km) { return Math.max(1, Math.round(km * 1.3 / 4.5 * 60)); }
+
 function rng(seed) {
   let s = seed >>> 0;
   return function () {
@@ -191,7 +223,11 @@ function generatePlan(opts, places) {
 
   for (const slot of slots) {
     const allocated = budget * slot.frac;
-    const tiers = slotCandidates(slot, area, places, used);
+    let tiers = slotCandidates(slot, area, places, used);
+    if (opts.walk) {
+      const prev = stops.map((st) => st.place);
+      tiers = tiers.map((t) => t.filter((p) => walkOk(p, prev))).filter((t) => t.length > 0);
+    }
     if (tiers.length === 0) continue;
 
     // فضّل اللي سعره داخل الميزانية المخصصة للمحطة، من أول طبقة مرشحين مش فاضية
@@ -283,7 +319,8 @@ function bestAreaPlan(base, places, areaIds) {
   let best = null;
   const baseSeed = base.seed != null ? base.seed : Date.now();
   areaIds.forEach((area, ai) => {
-    for (let k = 0; k < 4; k++) {
+    const K = base.walk ? 10 : 4;
+    for (let k = 0; k < K; k++) {
       const plan = generatePlan(Object.assign({}, base, { area, seed: baseSeed + ai * 97 + k * 13 }), places);
       const over = plan.total > plan.budget ? (plan.total - plan.budget) : 0;
       const score = plan.stops.length * 1000 - over * 3 - (plan.budget - plan.total > 0 ? (plan.budget - plan.total) : 0);
@@ -295,7 +332,7 @@ function bestAreaPlan(base, places, areaIds) {
 
 // Export for Node testing (no-op in browser)
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { generatePlan, SLOT_TEMPLATES, NEARBY, OCCASIONS, bestAreaPlan };
+  module.exports = { generatePlan, SLOT_TEMPLATES, NEARBY, OCCASIONS, bestAreaPlan, placeCoords, distKm, walkOk, walkMinutes, WALK_STEP_KM, WALK_SPAN_KM };
 }
 
 // ---------------------------------------------------------------------------
@@ -352,6 +389,19 @@ if (typeof document !== "undefined") {
       family: "بنفضّل الأماكن اللي عليها تاج عائلات أو مول أو هواء طلق أو سينما بس.",
       first: "بنفضّل الأماكن اللي عليها تاج تاريخي أو كورنيش أو فيو بحر."
     };
+    let walk = false;
+    const walkable = PLACES.filter((p) => placeCoords(p)).length;
+    document.getElementById("car-hint").textContent = "";
+    document.querySelectorAll("#carmode .pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        document.querySelectorAll("#carmode .pill").forEach((x) => x.classList.remove("active"));
+        pill.classList.add("active");
+        walk = pill.dataset.walk === "1";
+        document.getElementById("car-hint").textContent = walk
+          ? `كل محطة على بُعد مشي من اللي قبلها (لحد ${fmt(WALK_STEP_KM)} كم بخط مستقيم). بتشتغل على الأماكن اللي معانا موقعها بالظبط (${fmt(walkable)} من ${fmt(PLACES.length)}).`
+          : "";
+      });
+    });
     function applyFlow() {
       document.getElementById("area-field").classList.toggle("hidden", flow === "budget");
       document.getElementById("type-field").classList.toggle("hidden", flow !== "full");
@@ -380,6 +430,85 @@ if (typeof document !== "undefined") {
     let lastPlan = null;
     let lastInputs = null;
     let lastPlanId = null;
+
+    function fmtKm(km) {
+      return km < 1 ? `${fmt(Math.round(km * 10) * 100)} م` : `${km.toLocaleString("ar-EG", { maximumFractionDigits: 1 })} كم`;
+    }
+    function minWord(n) {
+      if (n === 1) return "دقيقة";
+      if (n === 2) return "دقيقتين";
+      return n <= 10 ? `${fmt(n)} دقايق` : `${fmt(n)} دقيقة`;
+    }
+    function legInfo(a, b) {
+      const ca = placeCoords(a), cb = placeCoords(b);
+      return ca && cb ? distKm(ca, cb) : null;
+    }
+    // أوقات مقترحة: بداية اليوم 10 ص (صبح) أو 6 م (ليل)، 90 دقيقة للمحطة (60 في فسحة الساعتين)
+    // + دقايق المشي لو الوضع مشي. اقتراح بس.
+    function stopClocks(plan) {
+      let t = (lastInputs && lastInputs.mode === "night") ? 18 * 60 : 10 * 60;
+      const dur = lastInputs && lastInputs.flow === "two" ? 60 : 90;
+      return plan.stops.map((st, i) => {
+        if (i > 0) {
+          const leg = legInfo(plan.stops[i - 1].place, st.place);
+          t += dur + (lastInputs && lastInputs.walk && leg ? walkMinutes(leg) : 15);
+        }
+        let h = Math.floor(t / 60) % 24; const m = t % 60;
+        const ap = h >= 12 ? "م" : "ص"; h = h % 12 || 12;
+        return `${fmt(h)}:${String(m).padStart(2, "0").replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d])} ${ap}`;
+      });
+    }
+
+    function renderMap(plan) {
+      const card = document.getElementById("map-card");
+      const pts = plan.stops.map((st, i) => ({ i, st, c: placeCoords(st.place) })).filter((x) => x.c);
+      if (pts.length < 2) { card.classList.add("hidden"); return; }
+      const W = 320, H = 190, pad = 26;
+      const kx = 95.1, ky = 111; // كم لكل درجة عند عرض إسكندرية
+      const xs = pts.map((x) => x.c.lng * kx), ys = pts.map((x) => -x.c.lat * ky);
+      const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+      const dx = Math.max(maxX - minX, 0.3), dy = Math.max(maxY - minY, 0.3);
+      const sc = Math.min((W - 2 * pad) / dx, (H - 2 * pad) / dy);
+      const ox = (W - (maxX - minX) * sc) / 2 - minX * sc;
+      const oy = (H - (maxY - minY) * sc) / 2 - minY * sc;
+      const P = pts.map((x, k) => ({ x: xs[k] * sc + ox, y: ys[k] * sc + oy, n: x.i + 1 }));
+      const line = P.map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(" ");
+      // مقياس: أقرب 100/200/500/1000 م لربع العرض
+      const quarterKm = (W / 4) / sc;
+      const opts = [0.1, 0.2, 0.5, 1, 2];
+      const bar = opts.reduce((a, b) => Math.abs(b - quarterKm) < Math.abs(a - quarterKm) ? b : a);
+      const barPx = bar * sc;
+      const toAr = (n) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
+      const barLabel = bar < 1 ? `${toAr(bar * 1000)} م` : `${toAr(bar)} كم`;
+      // لو محطتين فوق بعض تقريباً، نزحزح الدايرة بس عشان الاتنين يبانوا (المسار نفسه على الإحداثيات الحقيقية)
+      const placed = [];
+      P.forEach((q) => {
+        q.dx = 0; q.dy = 0;
+        let tries = 0;
+        while (placed.some((r) => Math.hypot(q.x + q.dx - r.x, q.y + q.dy - r.y) < 20) && tries < 8) {
+          const ang = tries * 0.9 + 0.5; q.dx = Math.cos(ang) * 17; q.dy = Math.sin(ang) * 17; tries++;
+        }
+        placed.push({ x: q.x + q.dx, y: q.y + q.dy });
+      });
+      const circles = P.map((q) => `<g><circle cx="${(q.x + q.dx).toFixed(1)}" cy="${(q.y + q.dy).toFixed(1)}" r="11" fill="#4a5140" stroke="#fffdf8" stroke-width="2"/><text x="${(q.x + q.dx).toFixed(1)}" y="${(q.y + q.dy + 4).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="#f3ede2" font-family="Cairo, sans-serif">${toAr(q.n)}</text></g>`).join("");
+      document.getElementById("route-map").innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="direction:ltr" role="img" aria-label="خريطة مبسطة لمسار اليوم">
+        <polyline points="${line}" fill="none" stroke="#b4633a" stroke-width="3" stroke-dasharray="7 5" stroke-linecap="round" stroke-linejoin="round"/>
+        ${circles}
+        <g transform="translate(18,${H - 16})"><line x1="0" y1="0" x2="${barPx.toFixed(1)}" y2="0" stroke="#96897a" stroke-width="2"/><text x="${(barPx + 6).toFixed(1)}" y="4" font-size="11" fill="#96897a" font-family="Cairo, sans-serif">${barLabel}</text></g>
+        <g transform="translate(${W - 20},14)"><path d="M0,-2 L5,10 L0,7 L-5,10 Z" fill="#96897a"/><text x="0" y="24" text-anchor="middle" font-size="10" fill="#96897a" font-family="Cairo, sans-serif">شمال</text></g>
+      </svg>`;
+      document.getElementById("map-legend").innerHTML = pts.map((x) => `<span><b>${fmt(x.i + 1)}</b>${x.st.place.name_ar}</span>`).join("");
+      const missing = plan.stops.length - pts.length;
+      document.getElementById("map-note").textContent =
+        (missing ? `${fmt(missing)} محطة معندناش موقعها بالظبط فمش على الخريطة. ` : "") +
+        "الخريطة مبسطة بنقط الأماكن الحقيقية من غير شوارع. الشوارع في خرائط جوجل.";
+      const ll = (x) => `${x.c.lat},${x.c.lng}`;
+      const mid = pts.slice(1, -1).map(ll).join("|");
+      const mode = lastInputs && lastInputs.walk ? "walking" : "driving";
+      document.getElementById("gmaps-route").href =
+        `https://www.google.com/maps/dir/?api=1&origin=${ll(pts[0])}&destination=${ll(pts[pts.length - 1])}${mid ? "&waypoints=" + encodeURIComponent(mid) : ""}&travelmode=${mode}`;
+      card.classList.remove("hidden");
+    }
 
     function occTagsFor(p) {
       const tags = (lastInputs && lastInputs.occTags) || [];
@@ -411,16 +540,29 @@ if (typeof document !== "undefined") {
         : "يومك جاهز! 🎉";
 
       if (plan.stops.length === 0) {
-        timeline.innerHTML = `<div class="card"><p>للأسف ملقيناش أماكن مناسبة للاختيارات دي دلوقتي 😅 جرّب منطقة تانية أو نوع فسحة مختلف.</p></div>`;
+        timeline.innerHTML = `<div class="card"><p>${lastInputs && lastInputs.walk ? "مفيش مسار مشي مظبوط في المنطقة دي دلوقتي 😅 جرّب منطقة تانية أو خلّيها «عادي».": "للأسف ملقيناش أماكن مناسبة للاختيارات دي دلوقتي 😅 جرّب منطقة تانية أو نوع فسحة مختلف."}</p></div>`;
       }
 
+      const clocks = stopClocks(plan);
       plan.stops.forEach((st, i) => {
         const p = st.place;
         const isFree = st.est === 0;
+        if (i > 0) {
+          const leg = legInfo(plan.stops[i - 1].place, p);
+          if (leg) {
+            const lg = document.createElement("div");
+            lg.className = "leg" + (lastInputs && lastInputs.walk ? " walk" : "");
+            lg.textContent = lastInputs && lastInputs.walk
+              ? `🚶 مشي حوالي ${minWord(walkMinutes(leg))} (${fmtKm(leg)})`
+              : `↕ حوالي ${fmtKm(leg)} من اللي قبلها (بخط مستقيم)`;
+            timeline.appendChild(lg);
+          }
+        }
         const el = document.createElement("div");
         el.className = "stop";
+        el.dataset.n = fmt(i + 1);
         el.innerHTML = `
-          <div class="stop-time">${i + 1}. ${st.time}</div>
+          <div class="stop-time">${st.time}<span class="stop-clock">${clocks[i]}</span></div>
           <div class="stop-name">${p.name_ar}</div>
           <div><span class="stop-cat">${CATEGORY_LABELS[p.category] || p.category}</span></div>
           <div class="stop-why">${p.why || ""}</div>
@@ -438,6 +580,8 @@ if (typeof document !== "undefined") {
         el.querySelector(".swap-btn").addEventListener("click", () => toggleSwap(el, i));
         timeline.appendChild(el);
       });
+
+      renderMap(plan);
 
       // الإجمالي مقابل الميزانية
       const totalEl = document.getElementById("total-cost");
@@ -471,12 +615,32 @@ if (typeof document !== "undefined") {
     // أي مكان موجود في اليوم أصلاً (بما فيه المحطة الحالية نفسها).
     function alternativesFor(stop) {
       const used = new Set(lastPlan.stops.map((s) => s.place.name_en));
+      const others = lastPlan.stops.filter((s) => s !== stop).map((s) => s.place);
       return slotCandidates(stop.slot, lastInputs.area, PLACES, used)
         .flat()
+        .filter((p) => !(lastInputs.walk) || walkSwapOk(p, stop, others))
         .map((p) => ({ p, score: (p.rating || 3.5) * 10 + Math.random() * 15 }))
         .sort((a, b) => b.score - a.score)
         .slice(0, 3)
         .map((x) => x.p);
+    }
+
+    // في وضع المشي: البديل لازم يفضل في مسافة مشي من المحطة اللي قبله واللي بعده
+    // ومن باقي اليوم (نفس شروط المولّد بالظبط).
+    function walkSwapOk(p, stop, others) {
+      const idx = lastPlan.stops.indexOf(stop);
+      const arr = lastPlan.stops.map((s) => s.place);
+      arr[idx] = p;
+      const c = (x) => placeCoords(x);
+      for (let i = 0; i < arr.length; i++) {
+        if (!c(arr[i])) return false;
+        for (let j = i + 1; j < arr.length; j++) {
+          const d = distKm(c(arr[i]), c(arr[j]));
+          if (d > WALK_SPAN_KM) return false;
+          if (j === i + 1 && d > WALK_STEP_KM) return false;
+        }
+      }
+      return true;
     }
 
     function toggleSwap(cardEl, idx) {
@@ -538,13 +702,16 @@ if (typeof document !== "undefined") {
       const oo = occasionOpts(occasion, dayMode);
       let keys = oo.slotKeys;
       if (flow === "two") keys = (keys || (dayMode === "night" ? ["dinner", "dessert"] : ["coffee", "dessert"])).slice(0, 2);
-      const base = { budget, type: flow === "full" ? outingType : "mixed", mode: dayMode, seed, slotKeys: keys, boost: oo.boost };
+      const base = { budget, type: flow === "full" ? outingType : "mixed", mode: dayMode, seed, slotKeys: keys, boost: oo.boost, walk };
       const allIds = AREAS.map((a) => a.id).filter((id) => id !== "any" && id !== "agami");
       let autoArea = false;
       let plan;
-      if (flow === "budget" || (flow === "two" && area === "any")) {
+      if (flow === "budget" || ((flow === "two" || walk) && area === "any")) {
         const best = bestAreaPlan(base, PLACES, allIds);
         plan = best.plan; area = best.area; autoArea = true;
+      } else if (walk && area !== "any") {
+        // مشي في منطقة محددة: نجرّب أكتر من seed ونختار أكمل مسار
+        plan = bestAreaPlan(base, PLACES, [area]).plan;
       } else {
         plan = generatePlan(Object.assign({ area }, base), PLACES);
       }
@@ -574,7 +741,7 @@ if (typeof document !== "undefined") {
           tries++;
         }
       }
-      lastInputs = { budget, area: r.area, type: r.type, mode: dayMode, seed, name, flow, occasion, autoArea: r.autoArea, occTags: r.occTags, keys: r.keys };
+      lastInputs = { budget, area: r.area, type: r.type, mode: dayMode, seed, name, flow, occasion, autoArea: r.autoArea, occTags: r.occTags, keys: r.keys, walk };
       lastPlan = r.plan;
       lastPlanId = null;
       render(r.plan, name);
@@ -601,7 +768,7 @@ if (typeof document !== "undefined") {
       const prev = list.find((x) => x.id === lastPlanId);
       const rec = {
         id: lastPlanId, ts: prev ? prev.ts : Date.now(),
-        inputs: { budget: lastInputs.budget, area: lastInputs.area, type: lastInputs.type, mode: lastInputs.mode, name: lastInputs.name, flow: lastInputs.flow, occasion: lastInputs.occasion, autoArea: lastInputs.autoArea, occTags: lastInputs.occTags, keys: lastInputs.keys },
+        inputs: { budget: lastInputs.budget, area: lastInputs.area, type: lastInputs.type, mode: lastInputs.mode, name: lastInputs.name, flow: lastInputs.flow, occasion: lastInputs.occasion, autoArea: lastInputs.autoArea, occTags: lastInputs.occTags, keys: lastInputs.keys, walk: lastInputs.walk },
         stops: lastPlan.stops.map((st) => ({ key: st.key, name_en: st.place.name_en })),
         total: lastPlan.total, budget: lastPlan.budget,
         rating: prev ? prev.rating : 0, note: prev ? prev.note : ""
