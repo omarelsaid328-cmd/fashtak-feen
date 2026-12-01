@@ -1235,7 +1235,31 @@ const PLACES = [  { name_ar: "ويف كافيه", name_en: "Wave Cafe", area: "s
     maps_url: "https://www.google.com/maps/search/?api=1&query=31.2192358,29.9287732",
     rating: null, tags: [],
     notes: "منيو/مصدر منشور: nearbygpt.app/sporting/kyng-algmbry (طاسة جمبري 150 وطبق جمبري 260). الموقع (31.2192358, 29.9287732) من نفس الصفحة، داخل سبورتنج.",
-    why: "جمبري على أصوله قريب من البحر", try: ["طاسة جمبري","طاجن جمبري"], verified: true }];
+    why: "جمبري على أصوله قريب من البحر", try: ["طاسة جمبري","طاجن جمبري"], verified: true },
+  { name_ar: "جين بي", name_en: "Gen P (Stanley)", area: "stanley", category: "restaurant",
+    price_min: 100, price_max: 280,
+    maps_url: "https://www.google.com/maps/search/?api=1&query=31.2324708,29.9537597",
+    rating: null, tags: [],
+    notes: "منيو/مصدر منشور: nearbygpt.app/stanley/gen-p (ساندوتش 100 وبيتزا 240-282). الموقع (31.2324708, 29.9537597) من نفس الصفحة، داخل ستانلي.",
+    why: "بيتزا هاند توسد وأجنحة بافلو", try: ["بيبروني بيتزا","جناحين بافلو"], verified: true },
+  { name_ar: "كانتري هيلز", name_en: "Country Hills (Stanley)", area: "stanley", category: "restaurant",
+    price_min: 289, price_max: 599,
+    maps_url: "https://www.google.com/maps/search/?api=1&query=31.2333218,29.9469931",
+    rating: null, tags: [],
+    notes: "منيو/مصدر منشور: nearbygpt.app/stanley/country-hills (سلطة 289 وديب ديش 320 وفيليه 599). الموقع (31.2333218, 29.9469931) من نفس الصفحة، داخل ستانلي.",
+    why: "أكل أمريكي وديب ديش بيتزا على الكورنيش", try: ["ديب ديش بيتزا","ذا باترفلاي"], verified: true },
+  { name_ar: "ديكسترز", name_en: "Dexters (Stanley)", area: "stanley", category: "restaurant",
+    price_min: 125, price_max: 420,
+    maps_url: "https://www.google.com/maps/search/?api=1&query=31.2357229,29.9508797",
+    rating: null, tags: [],
+    notes: "منيو/مصدر منشور: nearbygpt.app/stanley/dexters (برجر 125-175 وريبس 420). الموقع (31.2357229, 29.9508797) من نفس الصفحة، داخل ستانلي.",
+    why: "برجر وستيك أمريكي في ستانلي رويال تاور", try: ["تكساس بيف برجر","ريبس بافلو"], verified: true },
+  { name_ar: "باتش نمبر 9", name_en: "Batch no.9 (Stanley)", area: "stanley", category: "cafe",
+    price_min: 89, price_max: 169,
+    maps_url: "https://www.google.com/maps/search/?api=1&query=31.233324,29.947136",
+    rating: null, tags: [],
+    notes: "منيو/مصدر منشور: nearbygpt.app/stanley/batch-no-9-stanley (اسبريسو 89 وماتشا 129 ولاتيه 169). الموقع (31.233324, 29.947136) من نفس الصفحة، داخل ستانلي.",
+    why: "سبيشالتي كوفي وحلويات قدام فندق صن رايز", try: ["كلاود 9 لاتيه","تيراميسو آيسد لاتيه"], verified: true }];
 
 // Export for Node testing (no-op in browser)
 if (typeof module !== "undefined" && module.exports) {
