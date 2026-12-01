@@ -1358,16 +1358,18 @@ if (typeof document !== "undefined") {
       apply();
     });
     const w = document.getElementById("welcome");
+    const LP_KEY = "fashtak.landing.v2"; // مفتاح جديد عشان اللي زار الموقع قبل كده يشوف الصفحة الأولى مرة
+    const openW = () => { w.classList.remove("out"); w.hidden = false; w.scrollTop = 0; document.documentElement.classList.add("lp-open"); };
     const closeW = () => {
-      try { localStorage.setItem("fashtak.welcome.v1", "1"); } catch (e) { /* ok */ }
-      document.documentElement.classList.remove("lp-open"); w.classList.add("out"); setTimeout(() => { w.hidden = true; w.remove(); }, 450);
-      setTimeout(() => { w.hidden = true; w.remove(); }, 1500);
+      try { localStorage.setItem(LP_KEY, "1"); } catch (e) { /* ok */ }
+      document.documentElement.classList.remove("lp-open"); w.classList.add("out");
+      setTimeout(() => { if (w.classList.contains("out")) w.hidden = true; }, 450);
     };
-    let seen = false; try { seen = !!localStorage.getItem("fashtak.welcome.v1"); } catch (e) { seen = true; }
-    if (seen || new URLSearchParams(location.search).get("g")) { w.hidden = true; w.remove(); }
-    else {
-      w.hidden = false; document.documentElement.classList.add("lp-open");
-      w.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", (e) => { e.preventDefault(); closeW(); window.scrollTo(0, 0); }));
-    }
+    w.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", (e) => { e.preventDefault(); closeW(); window.scrollTo(0, 0); }));
+    const aboutBtn = document.getElementById("about-btn");
+    if (aboutBtn) aboutBtn.addEventListener("click", openW);
+    let seen = false; try { seen = !!localStorage.getItem(LP_KEY); } catch (e) { seen = true; }
+    if (seen || new URLSearchParams(location.search).get("g")) { w.hidden = true; }
+    else { openW(); }
   });
 })();
