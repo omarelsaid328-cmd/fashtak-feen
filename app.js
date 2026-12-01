@@ -11,29 +11,52 @@ const CATEGORY_LABELS = {
   activity: "مكان / نشاط 📸"
 };
 
-// قوالب اليوم: كل محطة ليها وقتها ونوع الأماكن اللي تناسبها ونسبتها من الميزانية
+// المناطق القريبة من بعضها (ترتيب من الأقرب للأبعد) - تُستخدم عند نقص منطقة معينة
+const NEARBY = {
+  "agami":         ["bahary", "miami-mandara", "san-stefano"],
+  "bahary":        ["kafr-abdo", "sporting", "smouha", "sidi-gaber"],
+  "kafr-abdo":     ["smouha", "sporting", "bahary", "sidi-gaber"],
+  "smouha":        ["kafr-abdo", "sporting", "sidi-gaber", "bahary"],
+  "sporting":      ["sidi-gaber", "smouha", "kafr-abdo", "gleem"],
+  "sidi-gaber":    ["sporting", "gleem", "stanley", "smouha", "kafr-abdo"],
+  "gleem":         ["stanley", "sidi-gaber", "san-stefano", "sporting"],
+  "stanley":       ["gleem", "san-stefano", "sidi-gaber"],
+  "san-stefano":   ["stanley", "gleem", "miami-mandara", "sidi-gaber"],
+  "miami-mandara": ["san-stefano", "stanley", "gleem"]
+};
+
+// أماكن "البحر": تصنيف sea + كل كافيه/مطعم/مكان على الكورنيش أو فيو بحر (من الـ tags)
+function isSeaSpot(p) {
+  return p.category === "sea" ||
+    (p.tags || []).some((t) => /بحر|كورنيش/.test(t));
+}
+
+// قوالب اليوم: نوع الفسحة المختار هو اللي يفرض المحطات الأساسية، والتصنيفات
+// التانية تكملية بس (حلو أو قهوة بعد الأكل). كل محطة: cats أساسية + backup
+// احتياطي + strict (نلتزم بالتصنيف حتى لو خرجنا بره المنطقة) + preferSea.
 const SLOT_TEMPLATES = {
   mixed: [
-    { key: "coffee",  time: "الصبح ☀️",    cats: ["cafe"],              frac: 0.20 },
-    { key: "lunch",   time: "الضهر 🍽️",    cats: ["restaurant"],        frac: 0.45 },
-    { key: "sea",     time: "بالعصرية 🌊", cats: ["sea", "activity"],   frac: 0.10 },
-    { key: "dessert", time: "بالليل 🌙",   cats: ["dessert", "cafe"],   frac: 0.25 }
+    { key: "coffee",  time: "الصبح ☀️",    cats: ["cafe"],    backup: ["dessert"],          frac: 0.20 },
+    { key: "lunch",   time: "الضهر 🍽️",    cats: ["restaurant"], backup: ["cafe"],          frac: 0.45 },
+    { key: "sea",     time: "بالعصرية 🌊", cats: ["sea"],     backup: ["activity"], strict: true, frac: 0.10 },
+    { key: "dessert", time: "بالليل 🌙",   cats: ["dessert"], backup: ["cafe"],              frac: 0.25 }
   ],
   cafes: [
-    { key: "cafe1",   time: "القعدة الأولى ☕", cats: ["cafe"],            frac: 0.38 },
-    { key: "cafe2",   time: "تغيير جو 🔄",      cats: ["cafe"],            frac: 0.32 },
-    { key: "dessert", time: "الختام 🍰",        cats: ["dessert", "cafe"], frac: 0.30 }
+    { key: "cafe1",   time: "قعدة الصبح ☕", cats: ["cafe"],    backup: ["dessert"],      frac: 0.38 },
+    { key: "cafe2",   time: "قعدة العصرية 🌤️",      cats: ["cafe"],    backup: ["dessert"],      frac: 0.32 },
+    { key: "dessert", time: "الختام بالليل 🍰",        cats: ["dessert"], backup: ["cafe"],         frac: 0.30 }
   ],
   sea: [
-    { key: "sea1",    time: "الصبح على البحر 🌊", cats: ["sea", "activity"], frac: 0.15 },
-    { key: "coffee",  time: "قهوة على الهوا ☕",  cats: ["cafe"],            frac: 0.30 },
-    { key: "lunch",   time: "غدا بالبحر 🍽️",      cats: ["restaurant"],      frac: 0.45 },
-    { key: "sea2",    time: "غروب الكورنيش 🌅",   cats: ["sea"],             frac: 0.10 }
+    { key: "sea1",    time: "الصبح على البحر 🌊", cats: ["sea"],        strict: true,  frac: 0.15 },
+    { key: "coffee",  time: "قهوة الضهرية على الهوا ☕",  cats: ["cafe"],       preferSea: true, frac: 0.25 },
+    { key: "lunch",   time: "غدا بالبحر 🍽️",      cats: ["restaurant"], preferSea: true, frac: 0.45 },
+    { key: "sea2",    time: "غروب الكورنيش 🌅",   cats: ["sea"],        strict: true, backup: ["dessert", "cafe"], frac: 0.15 }
   ],
   food: [
-    { key: "meal1",   time: "الوجبة الأولى 🍳", cats: ["restaurant", "cafe"], frac: 0.40 },
-    { key: "meal2",   time: "الوجبة التانية 🍽️", cats: ["restaurant"],        frac: 0.40 },
-    { key: "dessert", time: "الحلو 🍰",          cats: ["dessert", "cafe"],   frac: 0.20 }
+    { key: "meal1",   time: "فطار الصبح 🍳", cats: ["restaurant"], backup: [],           frac: 0.35 },
+    { key: "meal2",   time: "غدا الضهر 🍽️", cats: ["restaurant"], backup: [],           frac: 0.30 },
+    { key: "dessert", time: "حلو بالعصرية 🍰",          cats: ["dessert"],    backup: ["cafe"],     frac: 0.20 },
+    { key: "coffee",  time: "قهوة بالليل ☕", cats: ["cafe"],       backup: ["dessert"],  frac: 0.15 }
   ]
 };
 
@@ -43,6 +66,52 @@ function rng(seed) {
     s = (s * 1664525 + 1013904223) >>> 0;
     return s / 4294967296;
   };
+}
+
+// يبني قائمة المرشحين لمحطة واحدة بترتيب الأولوية:
+// - strict: التصنيف الأساسي في المنطقة -> القريبة -> كل إسكندرية، وبعدين الاحتياطي
+// - غير strict: الأساسي في المنطقة -> الاحتياطي في المنطقة -> الأساسي في القريبة -> أي حتة
+function slotCandidates(slot, area, places, used) {
+  // محطة فيها "sea" تسحب من كل أماكن الكورنيش/فيو بحر، مش صف الـ sea الواحد بس
+  const match = (cats, p) => {
+    if (used.has(p.name_en)) return false;
+    if (cats.includes("sea")) return isSeaSpot(p);
+    return cats.includes(p.category);
+  };
+  const inAreas = (cats, areaIds) =>
+    places.filter((p) => areaIds.includes(p.area) && match(cats, p));
+  const cats = slot.cats;
+  const backup = slot.backup || [];
+
+  if (area === "any") {
+    const allIds = (typeof AREAS !== "undefined" ? AREAS.map((a) => a.id) : Object.keys(NEARBY));
+    const tiers = [inAreas(cats, allIds)];
+    if (backup.length) tiers.push(inAreas(backup, allIds));
+    return tiers.filter((t) => t.length > 0);
+  }
+
+  const near = NEARBY[area] || [];
+  const allAreas = (typeof AREAS !== "undefined" ? AREAS.map((a) => a.id) : Object.keys(NEARBY));
+  const rest = allAreas.filter((id) => id !== area && !near.includes(id) && id !== "any");
+  const tiers = [];
+  if (slot.strict) {
+    tiers.push(inAreas(cats, [area]));
+    if (near.length) tiers.push(inAreas(cats, near));
+    tiers.push(inAreas(cats, rest));
+    if (backup.length) {
+      tiers.push(inAreas(backup, [area]));
+      if (near.length) tiers.push(inAreas(backup, near));
+      tiers.push(inAreas(backup, rest));
+    }
+  } else {
+    tiers.push(inAreas(cats, [area]));
+    if (backup.length) tiers.push(inAreas(backup, [area]));
+    if (near.length) tiers.push(inAreas(cats, near));
+    if (backup.length && near.length) tiers.push(inAreas(backup, near));
+    tiers.push(inAreas(cats, rest));
+    if (backup.length) tiers.push(inAreas(backup, rest));
+  }
+  return tiers.filter((t) => t.length > 0);
 }
 
 /**
@@ -56,33 +125,28 @@ function generatePlan(opts, places) {
   const type = SLOT_TEMPLATES[opts.type] ? opts.type : "mixed";
   const rand = rng(opts.seed != null ? opts.seed : Date.now());
 
-  const inArea = (p) => area === "any" || p.area === area;
-
   const slots = SLOT_TEMPLATES[type];
   const used = new Set();
   const stops = [];
 
   for (const slot of slots) {
     const allocated = budget * slot.frac;
-    // مرشحين من نفس المنطقة الأول
-    let candidates = places.filter((p) =>
-      slot.cats.includes(p.category) && inArea(p) && !used.has(p.name_en)
-    );
-    // لو مفيش في المنطقة، وسّع لكل إسكندرية
-    if (candidates.length === 0) {
-      candidates = places.filter((p) =>
-        slot.cats.includes(p.category) && !used.has(p.name_en)
-      );
-    }
-    if (candidates.length === 0) continue;
+    const tiers = slotCandidates(slot, area, places, used);
+    if (tiers.length === 0) continue;
 
-    // فضّل اللي سعره داخل الميزانية المخصصة للمحطة
-    const fitting = candidates.filter((p) => p.price_min <= allocated * 1.25);
-    const pool = fitting.length > 0 ? fitting : candidates;
+    // فضّل اللي سعره داخل الميزانية المخصصة للمحطة، من أول طبقة مرشحين مش فاضية
+    let pool = tiers[0];
+    const fitting = pool.filter((p) => p.price_min <= allocated * 1.25);
+    if (fitting.length > 0) pool = fitting;
 
-    // اختيار: تقييم أعلى + عشوائية
+    // اختيار: أماكن البحر أولاً في فسحة البحر + تقييم أعلى + عشوائية
     const scored = pool
-      .map((p) => ({ p, score: (p.rating || 3.5) * 10 + rand() * 15 }))
+      .map((p) => ({
+        p,
+        score: (slot.preferSea && isSeaSpot(p) ? 40 : 0) +
+               (slot.cats.includes("sea") ? ({ sea: 30, cafe: 20, activity: 10, restaurant: 0 }[p.category] || 0) : 0) +
+               (p.rating || 3.5) * 10 + rand() * 15
+      }))
       .sort((a, b) => b.score - a.score);
     const pick = scored[0].p;
     used.add(pick.name_en);
@@ -243,4 +307,4 @@ if (typeof document !== "undefined") {
       window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
     });
   });
-}
+        }
