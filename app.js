@@ -33,7 +33,7 @@ const CATEGORY_LABELS = {
 
 // المناطق القريبة من بعضها (ترتيب من الأقرب للأبعد) - تُستخدم عند نقص منطقة معينة
 const NEARBY = {
-  "agami":         ["bahary"],
+  "agami":         [], // العجمي بعيد عن بحري (حوالي ١٥ كم): مفيش استعارة من مناطق تانية، والخطة بتقصر لو أماكنه قليلة
   "bahary":        ["kafr-abdo", "sporting", "smouha", "sidi-gaber"],
   "kafr-abdo":     ["smouha", "sporting", "bahary", "sidi-gaber"],
   "smouha":        ["kafr-abdo", "sporting", "sidi-gaber", "bahary"],
