@@ -224,6 +224,11 @@ function generatePlan(opts, places) {
   for (const slot of slots) {
     const allocated = budget * slot.frac;
     let tiers = slotCandidates(slot, area, places, used);
+    if (typeof opts.exclude === "function") {
+      // استبعاد "لين": لو مفيش ولا بديل غير المستبعد في المحطة دي، بنسيبها زي ما هي (مفيش محطة بتتشال)
+      const kept = tiers.map((t) => t.filter((p) => !opts.exclude(p))).filter((t) => t.length > 0);
+      if (kept.length > 0) tiers = kept;
+    }
     if (opts.walk) {
       const prev = stops.map((st) => st.place);
       tiers = tiers.map((t) => t.filter((p) => walkOk(p, prev))).filter((t) => t.length > 0);
@@ -353,9 +358,27 @@ function bestAreaPlan(base, places, areaIds) {
   return best;
 }
 
+// "مش المعتاد": مفيش في الداتا عدد تقييمات أو شهرة، فمقدرش أقول "مجهول". اللي بنقدر
+// نقوله بصدق: الأماكن اللي بتظهر أقل في الخطط العادية. بنعد ظهور كل مكان في مصفوفة
+// خطط (كل الأنواع والمناطق والميزانيات) وبنستبعد أكتر ٦٠ مكان ظهوراً.
+let _popularCache = null;
+function popularSet(places, topN) {
+  if (_popularCache) return _popularCache;
+  const cnt = new Map();
+  const areaIds = (typeof AREAS !== "undefined" ? AREAS.map((a) => a.id) : []).filter((id) => id !== "any");
+  ["mixed", "cafes", "sea", "food"].forEach((type) => ["morning", "night"].forEach((mode) => areaIds.forEach((area) => [200, 500, 1000].forEach((budget) => {
+    for (let seed = 1; seed <= 3; seed++) {
+      generatePlan({ budget, area, type, mode, seed }, places).stops.forEach((st) => cnt.set(st.place.name_en, (cnt.get(st.place.name_en) || 0) + 1));
+    }
+  }))));
+  const top = [...cnt.entries()].sort((a, b) => b[1] - a[1]).slice(0, topN || 60).map((e) => e[0]);
+  _popularCache = new Set(top);
+  return _popularCache;
+}
+
 // Export for Node testing (no-op in browser)
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { generatePlan, SLOT_TEMPLATES, NEARBY, OCCASIONS, weatherRule, weatherBoost, bestAreaPlan, placeCoords, distKm, walkOk, walkMinutes, WALK_STEP_KM, WALK_SPAN_KM };
+  module.exports = { generatePlan, SLOT_TEMPLATES, NEARBY, OCCASIONS, popularSet, weatherRule, weatherBoost, bestAreaPlan, placeCoords, distKm, walkOk, walkMinutes, WALK_STEP_KM, WALK_SPAN_KM };
 }
 
 // ---------------------------------------------------------------------------
@@ -447,6 +470,17 @@ if (typeof document !== "undefined") {
         weatherOn = pill.dataset.w === "1";
         if (weatherOn) fetchWeather();
         else { weatherInfo = null; document.getElementById("weather-hint").textContent = ""; }
+      });
+    });
+    let hiddenGems = false;
+    document.querySelectorAll("#gems .pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        document.querySelectorAll("#gems .pill").forEach((x) => x.classList.remove("active"));
+        pill.classList.add("active");
+        hiddenGems = pill.dataset.g === "1";
+        document.getElementById("gems-hint").textContent = hiddenGems
+          ? "بنفضّل الأماكن اللي بتظهر أقل في خططنا العادية (بنستبعد أكتر ٦٠ مكان ظهوراً، ولو محطة معندهاش بديل بنسيبها زي ما هي، وممكن اليوم يطلع أقصر شوية). مفيش عندنا بيانات شهرة، فده «أقل ظهوراً» مش «مجهول» بالتأكيد."
+          : "";
       });
     });
     let walk = false;
@@ -643,6 +677,7 @@ if (typeof document !== "undefined") {
       });
 
       renderMap(plan);
+      updateSplit();
 
       // الإجمالي مقابل الميزانية
       const totalEl = document.getElementById("total-cost");
@@ -777,7 +812,7 @@ if (typeof document !== "undefined") {
         const next = (keys || all.map((sl) => sl.key)).filter((k) => keep.includes(k));
         if (next.length >= 2) keys = next;
       }
-      const base = { budget, type: flow === "full" ? outingType : "mixed", mode: dayMode, seed, slotKeys: keys, boost: oo.boost, walk };
+      const base = { budget, type: flow === "full" ? outingType : "mixed", mode: dayMode, seed, slotKeys: keys, boost: oo.boost, walk, exclude: hiddenGems ? ((p) => popularSet(PLACES, 60).has(p.name_en)) : null };
       const allIds = AREAS.map((a) => a.id).filter((id) => id !== "any" && id !== "agami");
       let autoArea = false;
       let plan;
@@ -849,7 +884,10 @@ if (typeof document !== "undefined") {
         rating: prev ? prev.rating : 0, note: prev ? prev.note : ""
       };
       if (prev) list[list.indexOf(prev)] = rec; else list.unshift(rec);
+      const wasTried = triedAreas().has(lastInputs.area);
+      const isNew = !prev;
       const ok = storeSaved(list);
+      if (ok && isNew) awardOnSave(lastInputs.area, wasTried);
       const btn = document.getElementById("save-plan");
       btn.textContent = ok ? "✅ اتحفظت في فسحاتي" : "المتصفح مش مسمح بالحفظ 😕";
       btn.classList.toggle("done", ok);
@@ -928,10 +966,126 @@ if (typeof document !== "undefined") {
       const isSaved = t === "saved";
       document.getElementById("form-section").classList.toggle("hidden", isSaved);
       document.getElementById("saved-section").classList.toggle("hidden", !isSaved);
-      if (isSaved) { document.getElementById("plan-section").classList.add("hidden"); renderSaved(); }
+      if (isSaved) { document.getElementById("plan-section").classList.add("hidden"); renderSaved(); renderGame(); }
     }
     document.querySelectorAll("#tabs .tab").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.tab)));
 
+
+
+    // ---------------- تقسيم الحساب / عدد الأشخاص ----------------
+    // الأسعار في الداتا لكل فرد، فإجمالي الشلة = التقدير × العدد. والحساب الفعلي بيتقسم ويتقرّب لفوق.
+    let people = 1;
+    function updateSplit() {
+      document.getElementById("ppl-n").textContent = fmt(people);
+      const gt = document.getElementById("group-total");
+      gt.innerHTML = lastPlan && people > 1
+        ? `التقدير للفرد حوالي <b>${fmt(lastPlan.total)}</b> جنيه، يعني للـ${fmt(people)} حوالي <b>${fmt(lastPlan.total * people)}</b> جنيه (الأسعار في بياناتنا لكل فرد).`
+        : "";
+      const bill = parseInt(document.getElementById("bill").value, 10);
+      const be = document.getElementById("bill-each");
+      be.innerHTML = bill > 0
+        ? `الحساب ${fmt(bill)} جنيه على ${fmt(people)}: <b>${fmt(Math.ceil(bill / people))}</b> جنيه للواحد${people > 1 && bill % people ? " (مقرّبة لفوق، فالمجموع بيزيد جنيهات بسيطة)" : ""}.`
+        : "";
+    }
+    document.getElementById("ppl-minus").addEventListener("click", () => { people = Math.max(1, people - 1); updateSplit(); });
+    document.getElementById("ppl-plus").addEventListener("click", () => { people = Math.min(30, people + 1); updateSplit(); });
+    document.getElementById("bill").addEventListener("input", updateSplit);
+
+    // ---------------- فاجئني / النرد ----------------
+    document.getElementById("surprise").addEventListener("click", () => {
+      const line = document.getElementById("dice-line");
+      const faces = ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
+      let n = 0;
+      line.innerHTML = `<span class="dice">🎲</span> بنرمي النرد...`;
+      const timer = setInterval(() => { line.innerHTML = `<span class="dice">${faces[n++ % 6]}</span> بنرمي النرد...`; }, 120);
+      setTimeout(() => {
+        clearInterval(timer);
+        const pick = (a) => a[Math.floor(Math.random() * a.length)];
+        const areaIds = AREAS.map((a) => a.id).filter((id) => id !== "any" && id !== "agami");
+        const type = pick(["mixed", "cafes", "sea", "food"]);
+        const occ = pick(["none", "none", "birthday", "romantic", "family", "first"]);
+        const area = pick(areaIds);
+        let budget = parseInt(document.getElementById("budget").value, 10);
+        const budgetPicked = !(budget > 0);
+        if (budgetPicked) budget = pick([300, 500, 800]);
+        document.querySelector('#flow [data-flow="full"]').click();
+        document.querySelector('#carmode [data-walk="0"]').click();
+        document.querySelector(`#outing-type [data-type="${type}"]`).click();
+        document.querySelector(`#occasion [data-occ="${occ}"]`).click();
+        areaSel.value = area;
+        document.getElementById("budget").value = budget;
+        const typeLabel = document.querySelector(`#outing-type [data-type="${type}"]`).textContent.trim();
+        const occLabel = OCCASIONS[occ].label;
+        const areaLabel = AREAS.find((a) => a.id === area).label;
+        line.textContent = `🎲 الدور وقع على: ${areaLabel} · ${typeLabel}${occ !== "none" ? " · " + occLabel : ""}${budgetPicked ? ` · ميزانية ${fmt(budget)} جنيه (إحنا اخترناها)` : ""}`;
+        Promise.resolve(weatherOn ? weatherPending : null).then(() => run(true));
+      }, 1100);
+    });
+
+    // ---------------- تحدي الأسبوع + لعبة المناطق (نقاط محلية على الجهاز) ----------------
+    const GAME_KEY = "fashtak.game.v1";
+    function loadGame() { try { return JSON.parse(localStorage.getItem(GAME_KEY) || "{}"); } catch (e) { return {}; } }
+    function storeGame(g) { try { localStorage.setItem(GAME_KEY, JSON.stringify(g)); } catch (e) { /* مفيش حفظ */ } }
+    function weekId() {
+      const d = new Date(new Date().toLocaleString("en-US", { timeZone: "Africa/Cairo" }));
+      const jan1 = new Date(d.getFullYear(), 0, 1);
+      return `${d.getFullYear()}-W${Math.floor((d - jan1) / 604800000)}`;
+    }
+    const GAME_AREAS = AREAS.filter((a) => a.id !== "any" && a.id !== "agami");
+    function triedAreas() {
+      const set = new Set();
+      loadSaved().forEach((r) => { if (r.inputs && r.inputs.area) set.add(r.inputs.area); });
+      return set;
+    }
+    function challengeArea() {
+      const g = loadGame();
+      const w = weekId();
+      g.weeks = g.weeks || {};
+      if (g.weeks[w] && g.weeks[w].area) return { g, w, area: g.weeks[w].area };
+      const tried = triedAreas();
+      const fresh = GAME_AREAS.filter((a) => !tried.has(a.id));
+      const pool = fresh.length ? fresh : GAME_AREAS;
+      let h = 0; for (const ch of w) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+      const area = pool[h % pool.length].id;
+      g.weeks[w] = { area, done: false };
+      storeGame(g);
+      return { g, w, area };
+    }
+    function renderChallenge() {
+      const box = document.getElementById("challenge");
+      const { g, w, area } = challengeArea();
+      const label = AREAS.find((a) => a.id === area).label;
+      const done = g.weeks[w].done;
+      box.classList.remove("hidden");
+      box.classList.toggle("done", done);
+      box.innerHTML = done
+        ? `✅ <strong>تحدي الأسبوع اتعمل!</strong> جرّبت ${label}. نقاطك: <strong>${fmt(g.points || 0)}</strong>`
+        : `🏆 <strong>تحدي الأسبوع:</strong> جرّب منطقة ${label} واحفظ فسحة فيها تاخد ١٠ نقط. نقاطك: <strong>${fmt(g.points || 0)}</strong>`;
+      if (!done) {
+        const b = document.createElement("button"); b.type = "button"; b.textContent = "اقبل التحدي";
+        b.addEventListener("click", () => { areaSel.value = area; document.querySelector('#flow [data-flow="full"]').click(); document.getElementById("budget").focus(); });
+        box.appendChild(b);
+      }
+    }
+    function renderGame() {
+      const tried = triedAreas();
+      const g = loadGame();
+      const box = document.getElementById("game");
+      box.innerHTML = `<div class="game-title">🗺️ مناطق جرّبتها: ${fmt(tried.size)} من ${fmt(GAME_AREAS.length)} · نقاط: ${fmt(g.points || 0)}</div>
+        <div class="game-sub">بتتلوّن المنطقة لما تحفظ فسحة فيها (مش خريطة جغرافية، مجرد لوحة مناطق). حفظ فسحة في منطقة جديدة = ٥ نقط.</div>
+        <div class="area-grid">${GAME_AREAS.map((a) => `<div class="area-chip${tried.has(a.id) ? " tried" : ""}">${a.label}</div>`).join("")}</div>`;
+    }
+    // بنحسب النقط عند الحفظ: منطقة جديدة +٥، وتحدي الأسبوع +١٠ (مرة واحدة في الأسبوع)
+    function awardOnSave(area, wasTried) {
+      if (!area) return;
+      const { g, w, area: ch } = challengeArea();
+      g.points = g.points || 0;
+      if (!wasTried) g.points += 5;
+      if (area === ch && !g.weeks[w].done) { g.weeks[w].done = true; g.points += 10; }
+      storeGame(g);
+      renderChallenge();
+    }
+    renderChallenge();
 
     // ---------------- فسحة الشلة (من غير سيرفر): الخطة جوه اللينك، والأصوات بترجع برسائل واتساب ----------------
     function b64enc(obj) {
@@ -1074,4 +1228,4 @@ if (typeof document !== "undefined") {
       window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
     });
   });
-}
+        }
