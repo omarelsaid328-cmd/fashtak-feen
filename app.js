@@ -313,6 +313,29 @@ function occasionOpts(occ, mode) {
   };
 }
 
+// ---------------------------------------------------------------------------
+// الجو: قواعد بسيطة على تاجات حقيقية في الداتا بس (مفيش تصنيف "مكيف" في الداتا،
+// فالتفضيل "مغلق" بيعتمد على تاجات مول وسينما، وعددهم قليل).
+// الحرارة اللي بنقيس عليها = "المحسوسة" من Open-Meteo.
+// ---------------------------------------------------------------------------
+const WEATHER_INDOOR_TAGS = ["مول", "سينما"];
+const WEATHER_OUTDOOR_TAGS = ["كورنيش", "فيو بحر", "على البحر", "روف توب", "هواء طلق"];
+const RAIN_CODES = [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99];
+function weatherRule(w) {
+  const rain = (w.rainProb != null && w.rainProb >= 50) || RAIN_CODES.includes(w.code);
+  if (rain) return { kind: "rain", label: "مطر متوقع", tags: WEATHER_INDOOR_TAGS, avoidSea: true, text: "فيه مطر متوقع، فبنفضّل الأماكن المقفولة (مول أو سينما) ونبعد عن أماكن البحر." };
+  if (w.feels >= 32) return { kind: "hot", label: "حر", tags: WEATHER_INDOOR_TAGS, avoidSea: false, text: "الجو حر، فبنفضّل الأماكن المقفولة (مول أو سينما) لو موجودة في خطتك." };
+  if (w.feels <= 14) return { kind: "cold", label: "بارد", tags: WEATHER_INDOOR_TAGS, avoidSea: true, text: "الجو بارد، فبنفضّل الأماكن المقفولة ونبعد عن أماكن البحر." };
+  return { kind: "nice", label: "جو حلو", tags: WEATHER_OUTDOOR_TAGS, avoidSea: false, text: "الجو حلو، فبنفضّل البحر والكورنيش والأماكن المفتوحة." };
+}
+function weatherBoost(rule) {
+  return (p) => {
+    let b = (p.tags || []).some((t) => rule.tags.includes(t)) ? 35 : 0;
+    if (rule.avoidSea && isSeaSpot(p) && b === 0) b -= 25;
+    return b;
+  };
+}
+
 // "معايا كام؟": بنجرّب كل منطقة بأكتر من seed ونختار اللي يطلع أكمل يوم
 // وأقرب للميزانية من غير ما يعدّيها. المناطق بتتحدد من نفس قواعد المولّد.
 function bestAreaPlan(base, places, areaIds) {
@@ -332,7 +355,7 @@ function bestAreaPlan(base, places, areaIds) {
 
 // Export for Node testing (no-op in browser)
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { generatePlan, SLOT_TEMPLATES, NEARBY, OCCASIONS, bestAreaPlan, placeCoords, distKm, walkOk, walkMinutes, WALK_STEP_KM, WALK_SPAN_KM };
+  module.exports = { generatePlan, SLOT_TEMPLATES, NEARBY, OCCASIONS, weatherRule, weatherBoost, bestAreaPlan, placeCoords, distKm, walkOk, walkMinutes, WALK_STEP_KM, WALK_SPAN_KM };
 }
 
 // ---------------------------------------------------------------------------
@@ -362,6 +385,7 @@ if (typeof document !== "undefined") {
         modePills.forEach((x) => x.classList.remove("active"));
         pill.classList.add("active");
         dayMode = pill.dataset.mode;
+        if (typeof weatherOn !== "undefined" && weatherOn && typeof fetchWeather === "function") fetchWeather();
       });
     });
 
@@ -389,6 +413,42 @@ if (typeof document !== "undefined") {
       family: "بنفضّل الأماكن اللي عليها تاج عائلات أو مول أو هواء طلق أو سينما بس.",
       first: "بنفضّل الأماكن اللي عليها تاج تاريخي أو كورنيش أو فيو بحر."
     };
+    // الجو (اختياري): بنجيب توقع الساعة المناسبة من Open-Meteo ونطبق weatherRule
+    let weatherOn = false;
+    let weatherInfo = null; // { rule, temp, feels, hourLabel, mode }
+    let weatherPending = null;
+    function hourLabelAr(h) { const ap = h >= 12 ? "م" : "ص"; return `${fmt(h % 12 || 12)} ${ap}`; }
+    function fetchWeather() {
+      const wantHour = dayMode === "night" ? 20 : 12;
+      const wHint = document.getElementById("weather-hint");
+      wHint.textContent = "بنجيب الجو...";
+      const url = "https://api.open-meteo.com/v1/forecast?latitude=31.2&longitude=29.92&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code&timezone=Africa%2FCairo&forecast_days=2";
+      weatherPending = fetch(url).then((r) => { if (!r.ok) throw new Error("http"); return r.json(); }).then((j) => {
+        const nowStr = new Date().toLocaleString("sv-SE", { timeZone: "Africa/Cairo" }); // YYYY-MM-DD HH:MM:SS
+        const day = nowStr.slice(0, 10), nowH = parseInt(nowStr.slice(11, 13), 10);
+        const targetH = Math.max(nowH, wantHour);
+        const key = `${day}T${String(targetH).padStart(2, "0")}:00`;
+        const i = j.hourly.time.indexOf(key);
+        if (i < 0) throw new Error("hour");
+        const w = { temp: j.hourly.temperature_2m[i], feels: j.hourly.apparent_temperature[i], rainProb: j.hourly.precipitation_probability[i], code: j.hourly.weather_code[i] };
+        const rule = weatherRule(w);
+        weatherInfo = { rule, temp: Math.round(w.temp), feels: Math.round(w.feels), rainProb: w.rainProb, hourLabel: hourLabelAr(targetH), mode: dayMode };
+        wHint.textContent = `الجو في إسكندرية الساعة ${weatherInfo.hourLabel}: ${fmt(weatherInfo.temp)}° (محسوسة ${fmt(weatherInfo.feels)}°)، ${rule.label}. ${rule.text}`;
+      }).catch(() => {
+        weatherInfo = null;
+        wHint.textContent = "معرفناش نجيب الجو دلوقتي، هنكمل من غيره.";
+      });
+      return weatherPending;
+    }
+    document.querySelectorAll("#weather .pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        document.querySelectorAll("#weather .pill").forEach((x) => x.classList.remove("active"));
+        pill.classList.add("active");
+        weatherOn = pill.dataset.w === "1";
+        if (weatherOn) fetchWeather();
+        else { weatherInfo = null; document.getElementById("weather-hint").textContent = ""; }
+      });
+    });
     let walk = false;
     const walkable = PLACES.filter((p) => placeCoords(p)).length;
     document.getElementById("car-hint").textContent = "";
@@ -528,6 +588,7 @@ if (typeof document !== "undefined") {
         const al = AREAS.find((a) => a.id === lastInputs.area);
         if (al) notes.push(`اخترنالك منطقة ${al.label} لأنها طلعت أكمل يوم على ميزانيتك.`);
       }
+      if (lastInputs && lastInputs.weather) notes.push(`الجو (${lastInputs.weather.hourLabel}): ${fmt(lastInputs.weather.temp)}° ${lastInputs.weather.rule.label}.`);
       if (lastInputs && lastInputs.flow === "two") notes.push("فسحة ساعتين: محطتين في نفس المنطقة.");
       if (lastInputs && lastInputs.occasion && lastInputs.occasion !== "none") notes.push(`المناسبة: ${OCCASIONS[lastInputs.occasion].label}`);
       noteEl.textContent = notes.join(" ");
@@ -700,8 +761,22 @@ if (typeof document !== "undefined") {
 
     function planFor(budget, area, seed) {
       const oo = occasionOpts(occasion, dayMode);
+      const wRule = weatherOn && weatherInfo ? weatherInfo.rule : null;
+      if (wRule) {
+        const wb = weatherBoost(wRule), ob = oo.boost;
+        oo.boost = ob ? (p) => ob(p) + wb(p) : wb;
+        oo.tags = oo.tags.concat(wRule.tags.filter((t) => !oo.tags.includes(t)));
+      }
       let keys = oo.slotKeys;
       if (flow === "two") keys = (keys || (dayMode === "night" ? ["dinner", "dessert"] : ["coffee", "dessert"])).slice(0, 2);
+      // مطر/برد: نشيل محطات البحر الإجبارية (غروب/كورنيش) إلا لو المستخدم اختار فسحة بحر
+      const typeNow = flow === "full" ? outingType : "mixed";
+      if (wRule && wRule.avoidSea && typeNow !== "sea") {
+        const all = SLOT_TEMPLATES[typeNow][dayMode];
+        const keep = all.filter((sl) => !(sl.cats.includes("sea") && sl.strict)).map((sl) => sl.key);
+        const next = (keys || all.map((sl) => sl.key)).filter((k) => keep.includes(k));
+        if (next.length >= 2) keys = next;
+      }
       const base = { budget, type: flow === "full" ? outingType : "mixed", mode: dayMode, seed, slotKeys: keys, boost: oo.boost, walk };
       const allIds = AREAS.map((a) => a.id).filter((id) => id !== "any" && id !== "agami");
       let autoArea = false;
@@ -715,7 +790,7 @@ if (typeof document !== "undefined") {
       } else {
         plan = generatePlan(Object.assign({ area }, base), PLACES);
       }
-      return { plan, area, autoArea, type: base.type, keys, occTags: oo.tags };
+      return { plan, area, autoArea, type: base.type, keys, occTags: oo.tags, weather: wRule ? weatherInfo : null };
     }
 
     function run(newSeed) {
@@ -741,7 +816,7 @@ if (typeof document !== "undefined") {
           tries++;
         }
       }
-      lastInputs = { budget, area: r.area, type: r.type, mode: dayMode, seed, name, flow, occasion, autoArea: r.autoArea, occTags: r.occTags, keys: r.keys, walk };
+      lastInputs = { budget, area: r.area, type: r.type, mode: dayMode, seed, name, flow, occasion, autoArea: r.autoArea, occTags: r.occTags, keys: r.keys, walk, weather: r.weather };
       lastPlan = r.plan;
       lastPlanId = null;
       render(r.plan, name);
@@ -857,8 +932,8 @@ if (typeof document !== "undefined") {
     }
     document.querySelectorAll("#tabs .tab").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.tab)));
 
-    document.getElementById("generate").addEventListener("click", () => run(true));
-    document.getElementById("reshuffle").addEventListener("click", () => run(true));
+    document.getElementById("generate").addEventListener("click", () => { Promise.resolve(weatherOn ? weatherPending : null).then(() => run(true)); });
+    document.getElementById("reshuffle").addEventListener("click", () => { Promise.resolve(weatherOn ? weatherPending : null).then(() => run(true)); });
 
     document.getElementById("share").addEventListener("click", () => {
       if (!lastPlan) return;
