@@ -14,7 +14,7 @@
 // ============================================================================
 
 const AREAS = [
-  { id: "any",          label: "أي حتة في إسكندرية 🌍" },
+  { id: "any",          label: "أي حتة في إسكندرية" },
   { id: "sidi-gaber",   label: "سيدي جابر" },
   { id: "gleem",        label: "جليم" },
   { id: "san-stefano",  label: "سان ستيفانو" },
@@ -1186,4 +1186,4 @@ const PLACES = [  { name_ar: "ويف كافيه", name_en: "Wave Cafe", area: "s
 // Export for Node testing (no-op in browser)
 if (typeof module !== "undefined" && module.exports) {
   module.exports = { AREAS, PLACES };
-}
+   }
