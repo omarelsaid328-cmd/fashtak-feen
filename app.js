@@ -1291,3 +1291,58 @@ if (typeof document !== "undefined") {
     });
   });
 }
+
+// ---------------- وضع ليلي تلقائي بعد الغروب (حساب فلكي لإسكندرية، من غير إنترنت) + شاشة الترحيب ----------------
+(function () {
+  if (typeof document === "undefined" || typeof window === "undefined" || !window.addEventListener) return;
+  const LAT = 31.2001, LON = 29.9187, ROOT = document.documentElement;
+  function sunTimes(date) {
+    // معادلة الشروق والغروب التقريبية (NOAA)، بالتوقيت العالمي بالدقايق
+    const rad = Math.PI / 180;
+    const N = Math.floor((Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()) - Date.UTC(date.getUTCFullYear(), 0, 0)) / 864e5);
+    const g = (357.5291 + 0.98560028 * N) * rad;
+    const C = 1.9148 * Math.sin(g) + 0.02 * Math.sin(2 * g);
+    const L = ((280.46 + 0.98564736 * N + C) % 360) * rad;
+    const dec = Math.asin(Math.sin(L) * Math.sin(23.44 * rad));
+    const cosH = (Math.cos(90.833 * rad) - Math.sin(LAT * rad) * Math.sin(dec)) / (Math.cos(LAT * rad) * Math.cos(dec));
+    const H = Math.acos(Math.max(-1, Math.min(1, cosH))) / rad;
+    const noon = 720 - 4 * LON - eot2(N);
+    return { rise: noon - 4 * H, set: noon + 4 * H };
+  }
+  function eot2(N) { const B = (360 / 365) * (N - 81) * Math.PI / 180; return 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B); }
+  window.__sunTimes = sunTimes;
+  function isNight(now) {
+    const t = sunTimes(now);
+    const m = now.getUTCHours() * 60 + now.getUTCMinutes();
+    return m < t.rise || m > t.set;
+  }
+  function pref() { try { return localStorage.getItem("fashtak.theme.v1") || "auto"; } catch (e) { return "auto"; } }
+  const MOON = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></svg>';
+  const SUN = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg>';
+  function apply() {
+    const p = pref();
+    const night = p === "night" || (p === "auto" && isNight(new Date()));
+    if (night) ROOT.dataset.theme = "night"; else delete ROOT.dataset.theme;
+    const b = document.getElementById("theme-btn");
+    if (b) { b.innerHTML = night ? SUN : MOON; b.title = p === "auto" ? "تلقائي حسب الغروب. دوس عشان تغيّر" : "اختيارك محفوظ. دوس عشان تغيّر"; }
+  }
+  window.addEventListener("DOMContentLoaded", () => {
+    apply();
+    setInterval(apply, 60000);
+    const b = document.getElementById("theme-btn");
+    b.addEventListener("click", () => {
+      const night = ROOT.dataset.theme === "night";
+      try { localStorage.setItem("fashtak.theme.v1", night ? "day" : "night"); } catch (e) { /* مفيش حفظ */ }
+      apply();
+    });
+    const w = document.getElementById("welcome");
+    let seen = false; try { seen = !!localStorage.getItem("fashtak.welcome.v1"); } catch (e) { seen = true; }
+    if (!seen && !new URLSearchParams(location.search).get("g")) {
+      w.hidden = false;
+      document.getElementById("welcome-go").addEventListener("click", () => {
+        try { localStorage.setItem("fashtak.welcome.v1", "1"); } catch (e) { /* ok */ }
+        w.classList.add("out"); setTimeout(() => { w.hidden = true; }, 500);
+      });
+    }
+  });
+})();
