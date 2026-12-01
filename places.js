@@ -937,7 +937,7 @@ const PLACES = [  { name_ar: "ويف كافيه", name_en: "Wave Cafe", area: "s
     maps_url: "https://www.google.com/maps/place/%D8%B2%D9%8A%D9%86%E2%80%AD/data=!4m7!3m6!1s0x14f5c34b25ad0209:0x996c81c6d4093ae3!8m2!3d31.2035735!4d29.9029537",
     rating: 4.7, tags: [],
     notes: "الأسعار تقديرية من المراجعات.",
-    why: "حلويات شرقي وغربي تحلي اليوم", verified: false },
+    why: "حلويات شرقي وغربي تحلي اليوم", try: ["كنافة", "قطايف", "رز بلبن"], phone: "01010925413", phone_src: "الموقع الرسمي zainjuice.com (فرع محطة الرمل)", verified: false },
   { name_ar: "الشيخ وفيق", name_en: "El Sheikh Wafik", area: "bahary", category: "dessert",
     price_min: 30, price_max: 120,
     maps_url: "https://www.google.com/maps/place/Elsheikh+wafik/data=!4m7!3m6!1s0x14f5c15bdbfc8577:0x1e9aeee9b630abe0!8m2!3d31.2038486!4d29.8754076",
@@ -1164,4 +1164,4 @@ const PLACES = [  { name_ar: "ويف كافيه", name_en: "Wave Cafe", area: "s
 // Export for Node testing (no-op in browser)
 if (typeof module !== "undefined" && module.exports) {
   module.exports = { AREAS, PLACES };
-   }
+}
