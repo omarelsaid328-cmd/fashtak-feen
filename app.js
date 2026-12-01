@@ -1336,13 +1336,18 @@ if (typeof document !== "undefined") {
       apply();
     });
     const w = document.getElementById("welcome");
+    const closeW = () => {
+      try { localStorage.setItem("fashtak.welcome.v1", "1"); } catch (e) { /* ok */ }
+      w.classList.add("out"); setTimeout(() => { w.hidden = true; w.remove(); }, 450);
+      setTimeout(() => { w.hidden = true; w.remove(); }, 1500);
+    };
     let seen = false; try { seen = !!localStorage.getItem("fashtak.welcome.v1"); } catch (e) { seen = true; }
-    if (!seen && !new URLSearchParams(location.search).get("g")) {
+    if (seen || new URLSearchParams(location.search).get("g")) { w.hidden = true; w.remove(); }
+    else {
       w.hidden = false;
-      document.getElementById("welcome-go").addEventListener("click", () => {
-        try { localStorage.setItem("fashtak.welcome.v1", "1"); } catch (e) { /* ok */ }
-        w.classList.add("out"); setTimeout(() => { w.hidden = true; }, 500);
-      });
+      document.getElementById("welcome-go").addEventListener("click", closeW);
+      w.addEventListener("click", closeW);
+      w.addEventListener("touchend", closeW, { passive: true });
     }
   });
 })();
