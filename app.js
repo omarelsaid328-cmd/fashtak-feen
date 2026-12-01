@@ -160,6 +160,16 @@ function preferSeaTiers(slot, tiers) {
   return sea.length ? sea : clean;
 }
 
+// التكلفة التقديرية: نقطة وسطية بين أقل وأعلى سعر، مقيدة بالميزانية.
+// دالة منفصلة عشان زرار "غيّرها" يعيد الحساب بنفس القاعدة بالظبط.
+function estimateCost(pick, allocated) {
+  if (pick.price_max === 0 || (pick.price_min === 0 && pick.price_max <= 50)) {
+    return Math.max(0, Math.round(pick.price_max)); // أماكن شبه مجانية
+  }
+  const mid = (pick.price_min + pick.price_max) / 2;
+  return Math.max(0, Math.round(Math.min(Math.max(mid, pick.price_min), allocated > 0 ? Math.max(allocated, pick.price_min) : pick.price_min)));
+}
+
 /**
  * يولّد خطة يوم من ملف الأماكن.
  * @param {object} opts { budget, area, type, mode ("morning"|"night"), seed }
@@ -207,20 +217,13 @@ function generatePlan(opts, places) {
     let label = slot.time;
     if (slot.preferSea && slot.timeAlt && !isSeaSpot(pick)) label = slot.timeAlt;
 
-    // التكلفة التقديرية: نقطة وسطية بين أقل وأعلى سعر، مقيدة بالميزانية
-    let est;
-    if (pick.price_max === 0 || (pick.price_min === 0 && pick.price_max <= 50)) {
-      est = pick.price_max; // أماكن شبه مجانية
-    } else {
-      const mid = (pick.price_min + pick.price_max) / 2;
-      est = Math.round(Math.min(Math.max(mid, pick.price_min), allocated > 0 ? Math.max(allocated, pick.price_min) : pick.price_min));
-    }
-
     stops.push({
       key: slot.key,
       time: label,
+      slot,
+      allocated,
       place: pick,
-      est: Math.max(0, Math.round(est))
+      est: estimateCost(pick, allocated)
     });
   }
 
@@ -318,12 +321,17 @@ if (typeof document !== "undefined") {
           <div class="stop-name">${p.name_ar}</div>
           <div><span class="stop-cat">${CATEGORY_LABELS[p.category] || p.category}</span></div>
           <div class="stop-why">${p.why || ""}</div>
+          ${p.try && p.try.length ? `<div class="stop-try">🍴 جرّب كذا: ${p.try.join(" أو ")}</div>` : ""}
           <div class="stop-footer">
             <span class="stop-price ${isFree ? "free" : ""}">${
               isFree ? "بلاش! 🎁" : `حوالي ${fmt(p.price_min)} - ${fmt(p.price_max)} جنيه`
             }</span>
             <a class="maps-link" href="${p.maps_url}" target="_blank" rel="noopener">📍 الموقع</a>
-          </div>`;
+            ${p.phone ? `<a class="call-link" href="tel:${p.phone}">📞 اتصل</a>` : ""}
+            <button type="button" class="swap-btn">غيّرها 🔄</button>
+          </div>
+          <div class="swap-list hidden"></div>`;
+        el.querySelector(".swap-btn").addEventListener("click", () => toggleSwap(el, i));
         timeline.appendChild(el);
       });
 
@@ -352,6 +360,53 @@ if (typeof document !== "undefined") {
 
       section.classList.remove("hidden");
       section.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    // "غيّرها": بدائل لنفس المحطة بنفس قواعد المولّد بالظبط - نفس التصنيف
+    // والخانة، نفس المنطقة أو القريبة منها بس (أبداً مش من بعيد)، ومن غير
+    // أي مكان موجود في اليوم أصلاً (بما فيه المحطة الحالية نفسها).
+    function alternativesFor(stop) {
+      const used = new Set(lastPlan.stops.map((s) => s.place.name_en));
+      return slotCandidates(stop.slot, lastInputs.area, PLACES, used)
+        .flat()
+        .map((p) => ({ p, score: (p.rating || 3.5) * 10 + Math.random() * 15 }))
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 3)
+        .map((x) => x.p);
+    }
+
+    function toggleSwap(cardEl, idx) {
+      const list = cardEl.querySelector(".swap-list");
+      if (!list.classList.contains("hidden")) {
+        list.classList.add("hidden");
+        list.innerHTML = "";
+        return;
+      }
+      const st = lastPlan.stops[idx];
+      const alts = alternativesFor(st);
+      list.innerHTML = "";
+      if (!alts.length) {
+        list.innerHTML = `<div class="swap-empty">مفيش بدائل تانية قريبة من نفس النوع دلوقتي 🙏</div>`;
+      } else {
+        alts.forEach((alt) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "swap-option";
+          b.innerHTML = `<span class="swap-name">${alt.name_ar}</span><span class="swap-meta">${
+            alt.price_max === 0 ? "بلاش" : `حوالي ${fmt(alt.price_min)} - ${fmt(alt.price_max)} جنيه`
+          }${alt.rating ? ` · ⭐ ${alt.rating}` : ""}</span>`;
+          b.addEventListener("click", () => {
+            st.place = alt;
+            st.est = estimateCost(alt, st.allocated);
+            // لو خانة "بالبحر" اتحلت ببديل مش على البحر، سمّيها بصدق تاني
+            st.time = (st.slot.preferSea && st.slot.timeAlt && !isSeaSpot(alt)) ? st.slot.timeAlt : st.slot.time;
+            lastPlan.total = lastPlan.stops.reduce((sum, x) => sum + x.est, 0);
+            render(lastPlan, lastInputs.name);
+          });
+          list.appendChild(b);
+        });
+      }
+      list.classList.remove("hidden");
     }
 
     function planText(plan, name, areaLabel, modeLabel) {
