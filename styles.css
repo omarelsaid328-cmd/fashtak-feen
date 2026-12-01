@@ -457,3 +457,5 @@ main > .card { animation: rise .6s .35s ease both; }
 .welcome li { padding: 8px 0; border-top: 1px solid rgba(243,237,226,.18); }
 .welcome button { font-family: inherit; font-size: 17px; font-weight: 700; padding: 14px 40px; border-radius: 999px; border: 0; background: #b4633a; color: #fff8f0; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .welcome, .welcome.out { animation: none; transition: none; } }
+
+.welcome[hidden] { display: none !important; }
