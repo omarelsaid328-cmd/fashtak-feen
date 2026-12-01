@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=8">
+<link rel="stylesheet" href="styles.css?v=9">
 </head>
 <body>
 <header class="hero">
@@ -51,6 +51,15 @@
         <span class="input-suffix">جنيه</span>
       </div>
     </label>
+
+    <div class="field" id="weather-field">
+      <span class="field-label">🌦️ الجو</span>
+      <div class="pills" id="weather">
+        <button type="button" class="pill active" data-w="0">من غير</button>
+        <button type="button" class="pill" data-w="1">حسب الجو النهاردة</button>
+      </div>
+      <p class="flow-hint" id="weather-hint"></p>
+    </div>
 
     <div class="field" id="car-field">
       <span class="field-label">🚗 هتتحرك ازاي؟</span>
@@ -142,9 +151,10 @@
 
 <footer>
   <p>صنع بحب في إسكندرية 🌊</p>
+  <p class="credit">بيانات الجو من <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a></p>
 </footer>
 
-<script src="places.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<script src="places.js?v=9"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>
