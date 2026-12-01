@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=5">
+<link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
 <header class="hero">
@@ -20,7 +20,22 @@
 </header>
 
 <main>
+  <nav class="tabs" id="tabs">
+    <button type="button" class="tab active" data-tab="plan">✨ خطّط</button>
+    <button type="button" class="tab" data-tab="saved">📒 فسحاتي <span id="saved-count"></span></button>
+  </nav>
+
   <section class="card form-card" id="form-section">
+    <div class="field">
+      <span class="field-label">🧭 تحب تخطط ازاي؟</span>
+      <div class="pills" id="flow">
+        <button type="button" class="pill active" data-flow="full">يوم كامل 🗓️</button>
+        <button type="button" class="pill" data-flow="budget">معايا كام؟ 💰</button>
+        <button type="button" class="pill" data-flow="two">عندي ساعتين ⏱️</button>
+      </div>
+      <p class="flow-hint" id="flow-hint"></p>
+    </div>
+
     <div class="field">
       <span class="field-label">⏰ طالع صبح ولا ليل؟</span>
       <div class="pills" id="day-mode">
@@ -37,14 +52,14 @@
       </div>
     </label>
 
-    <label class="field">
+    <label class="field" id="area-field">
       <span class="field-label">📍 عايز تخرج فين؟</span>
       <div class="input-wrap">
         <select id="area"></select>
       </div>
     </label>
 
-    <div class="field">
+    <div class="field" id="type-field">
       <span class="field-label">🎯 نوع الفسحة</span>
       <div class="pills" id="outing-type">
         <button type="button" class="pill active" data-type="mixed">يوم كامل 🗓️</button>
@@ -54,6 +69,18 @@
       </div>
     </div>
 
+    <div class="field">
+      <span class="field-label">🎉 المناسبة</span>
+      <div class="pills" id="occasion">
+        <button type="button" class="pill active" data-occ="none">عادي</button>
+        <button type="button" class="pill" data-occ="birthday">عيد ميلاد 🎂</button>
+        <button type="button" class="pill" data-occ="romantic">رومانسية 💕</button>
+        <button type="button" class="pill" data-occ="family">مع العيلة 👨‍👩‍👧</button>
+        <button type="button" class="pill" data-occ="first">أول مرة 🌟</button>
+      </div>
+      <p class="flow-hint" id="occ-hint"></p>
+    </div>
+
     <label class="field">
       <span class="field-label">😎 اسمك (اختياري)</span>
       <div class="input-wrap">
@@ -61,11 +88,19 @@
       </div>
     </label>
 
+    <p class="form-error hidden" id="form-error"></p>
     <button id="generate" class="cta">اظبطلي يومي ✨</button>
+  </section>
+
+  <section id="saved-section" class="hidden">
+    <h2 class="plan-greeting">فسحاتك المحفوظة 📒</h2>
+    <p class="fine-print saved-note">محفوظة على جهازك بس (مش على أي سيرفر)، ولو مسحت بيانات المتصفح هتتمسح.</p>
+    <div id="saved-list"></div>
   </section>
 
   <section id="plan-section" class="hidden">
     <h2 id="plan-greeting" class="plan-greeting"></h2>
+    <p id="plan-note" class="plan-note"></p>
     <div id="timeline" class="timeline"></div>
 
     <div class="card total-card">
@@ -81,6 +116,7 @@
       <button id="reshuffle" class="cta secondary">🔄 دّور تاني</button>
       <button id="share" class="cta whatsapp">📤 ابعتها واتساب</button>
     </div>
+    <button id="save-plan" class="cta save">💾 احفظ في فسحاتي</button>
     <p class="fine-print">الأسعار تقريبية وممكن تتغير حسب المكان والطلب.</p>
   </section>
 </main>
@@ -89,7 +125,7 @@
   <p>صنع بحب في إسكندرية 🌊</p>
 </footer>
 
-<script src="places.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="places.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
