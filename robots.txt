@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://omarelsaid328-cmd.github.io/fashtak-feen/sitemap.xml
