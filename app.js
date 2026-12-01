@@ -14,7 +14,7 @@ const CATEGORY_LABELS = {
 
 // المناطق القريبة من بعضها (ترتيب من الأقرب للأبعد) - تُستخدم عند نقص منطقة معينة
 const NEARBY = {
-  "agami":         ["bahary", "miami-mandara", "san-stefano"],
+  "agami":         ["bahary"],
   "bahary":        ["kafr-abdo", "sporting", "smouha", "sidi-gaber"],
   "kafr-abdo":     ["smouha", "sporting", "bahary", "sidi-gaber"],
   "smouha":        ["kafr-abdo", "sporting", "sidi-gaber", "bahary"],
@@ -41,12 +41,12 @@ const SLOT_TEMPLATES = {
     morning: [
       { key: "coffee",   time: "قهوة الصبح ☀️",    cats: ["cafe"],       backup: ["dessert"],   frac: 0.20 },
       { key: "activity", time: "نشاط الضهر 🌊",    cats: ["sea"],        backup: ["activity"], strict: true, frac: 0.10 },
-      { key: "lunch",    time: "غدا الضهر 🍽️",     cats: ["restaurant"], backup: ["cafe"],      frac: 0.45 },
+      { key: "lunch",    time: "غدا الضهر 🍽️",     cats: ["restaurant"], backup: [],            frac: 0.45 },
       { key: "dessert",  time: "حلو العصرية 🍰",   cats: ["dessert"],    backup: ["cafe"],      frac: 0.25 }
     ],
     night: [
       { key: "sunset",   time: "لفة الغروب 🌅",    cats: ["sea"],        backup: ["cafe"], strict: true, frac: 0.10 },
-      { key: "dinner",   time: "العشا 🍽️",          cats: ["restaurant"], backup: ["cafe"], frac: 0.45 },
+      { key: "dinner",   time: "العشا 🍽️",          cats: ["restaurant"], backup: [], frac: 0.45 },
       { key: "dessert",  time: "الحلو 🍰",          cats: ["dessert"],    backup: ["cafe"], frac: 0.20 },
       { key: "sahra",    time: "السهرة 🌙",         cats: ["cafe", "activity"], backup: [], frac: 0.25 }
     ]
@@ -67,13 +67,13 @@ const SLOT_TEMPLATES = {
     morning: [
       { key: "sea1",     time: "الصبح على البحر 🌊",       cats: ["sea"],        strict: true, backup: ["activity"], frac: 0.15 },
       { key: "coffee",   time: "قهوة الضهرية ☕",          cats: ["cafe"],       preferSea: true, backup: [], frac: 0.25 },
-      { key: "lunch",    time: "غدا بالبحر 🍽️",            cats: ["restaurant"], preferSea: true, backup: ["cafe"], frac: 0.45 },
+      { key: "lunch",    time: "غدا بالبحر 🍽️",   timeAlt: "غدا الضهر 🍽️", cats: ["restaurant"], preferSea: true, backup: [], frac: 0.45 },
       { key: "sea2",     time: "العصرية على الكورنيش 🌤️",  cats: ["sea"],        strict: true, backup: ["dessert", "cafe"], frac: 0.15 }
     ],
     night: [
       { key: "sea1",     time: "غروب الكورنيش 🌅",         cats: ["sea"],        strict: true, backup: ["activity"], frac: 0.10 },
       { key: "coffee",   time: "قهوة على الهوا ☕",        cats: ["cafe"],       preferSea: true, backup: [], frac: 0.25 },
-      { key: "dinner",   time: "عشا بالبحر 🍽️",            cats: ["restaurant"], preferSea: true, backup: ["cafe"], frac: 0.50 },
+      { key: "dinner",   time: "عشا بالبحر 🍽️",   timeAlt: "العشا 🍽️",     cats: ["restaurant"], preferSea: true, backup: [], frac: 0.50 },
       { key: "sea2",     time: "السهرة على البحر 🌙",      cats: ["sea"],        strict: true, backup: ["cafe"], frac: 0.15 }
     ]
   },
@@ -88,7 +88,7 @@ const SLOT_TEMPLATES = {
       { key: "coffee",   time: "قهوة الغروب ☕",    cats: ["cafe"],       backup: ["dessert"], frac: 0.15 },
       { key: "meal1",    time: "العشا 🍽️",          cats: ["restaurant"], backup: [],          frac: 0.45 },
       { key: "dessert",  time: "الحلو بالليل 🍰",   cats: ["dessert"],    backup: ["cafe"],    frac: 0.20 },
-      { key: "meal2",    time: "لقمة السهرة 🌙",    cats: ["restaurant"], backup: ["cafe"],    frac: 0.20 }
+      { key: "meal2",    time: "لقمة السهرة 🌙",    cats: ["restaurant"], backup: [],          frac: 0.20 }
     ]
   }
 };
@@ -101,49 +101,63 @@ function rng(seed) {
   };
 }
 
-// يبني قائمة المرشحين لمحطة واحدة بترتيب الأولوية:
-// - strict: التصنيف الأساسي في المنطقة -> القريبة -> كل إسكندرية، وبعدين الاحتياطي
-// - غير strict: الأساسي في المنطقة -> الاحتياطي في المنطقة -> الأساسي في القريبة -> أي حتة
+// يبني قائمة المرشحين لمحطة واحدة بترتيب الأولوية.
+// القواعد:
+// - خانة الوجبة (مطعم بس): مطاعم المنطقة -> مطاعم القريبة -> ولو فاضي تتشال خالص.
+//   ممنوع كافيه أو حلو في خانة وجبة.
+// - باقي الخانات: المنطقة -> الاحتياطي في المنطقة -> القريبة -> الاحتياطي في القريبة.
+//   مفيش سحب من أي حتة في المدينة: لو مفيش مناسب قريب بنقلل المحطات،
+//   أحسن ما نبعت المستخدم مشوار بعيد.
+// - خانة الحلو: الاحتياطي كافيه بس لو فعلاً بيبيع حلو.
 function slotCandidates(slot, area, places, used) {
+  const isMeal = slot.cats.length === 1 && slot.cats[0] === "restaurant";
+  const sellsDessert = (p) =>
+    /حلو|مخبوز|وافل|كريب|آيس|براوني|بن بالزبدة/.test((p.tags || []).join(" ") + " " + (p.why || ""));
   // محطة فيها "sea" تسحب من كل أماكن الكورنيش/فيو بحر، مش صف الـ sea الواحد بس
-  const match = (cats, p) => {
+  const match = (cats, p, forBackup) => {
     if (used.has(p.name_en)) return false;
+    if (forBackup && slot.cats.includes("dessert") && cats.includes("cafe"))
+      return p.category === "cafe" && sellsDessert(p);
     if (cats.includes("sea")) return isSeaSpot(p);
     return cats.includes(p.category);
   };
-  const inAreas = (cats, areaIds) =>
-    places.filter((p) => areaIds.includes(p.area) && match(cats, p));
+  const inAreas = (cats, areaIds, forBackup) =>
+    places.filter((p) => areaIds.includes(p.area) && match(cats, p, forBackup));
   const cats = slot.cats;
-  const backup = slot.backup || [];
-  const allIds = (typeof AREAS !== "undefined" ? AREAS.map((a) => a.id) : Object.keys(NEARBY));
+  const backup = isMeal ? [] : (slot.backup || []);
+  const allIds = (typeof AREAS !== "undefined" ? AREAS.map((a) => a.id) : Object.keys(NEARBY))
+    .filter((id) => id !== "any");
 
   if (area === "any") {
-    const tiers = [inAreas(cats, allIds)];
-    if (backup.length) tiers.push(inAreas(backup, allIds));
-    return tiers.filter((t) => t.length > 0);
+    const tiers = [inAreas(cats, allIds, false)];
+    if (backup.length) tiers.push(inAreas(backup, allIds, true));
+    return preferSeaTiers(slot, tiers);
   }
 
   const near = NEARBY[area] || [];
-  const rest = allIds.filter((id) => id !== area && !near.includes(id) && id !== "any");
   const tiers = [];
   if (slot.strict) {
-    tiers.push(inAreas(cats, [area]));
-    if (near.length) tiers.push(inAreas(cats, near));
-    tiers.push(inAreas(cats, rest));
-    if (backup.length) {
-      tiers.push(inAreas(backup, [area]));
-      if (near.length) tiers.push(inAreas(backup, near));
-      tiers.push(inAreas(backup, rest));
-    }
+    // strict: التصنيف الأساسي في المنطقة -> القريبة، وبعدين الاحتياطي
+    tiers.push(inAreas(cats, [area], false));
+    if (near.length) tiers.push(inAreas(cats, near, false));
+    if (backup.length) tiers.push(inAreas(backup, [area], true));
+    if (backup.length && near.length) tiers.push(inAreas(backup, near, true));
   } else {
-    tiers.push(inAreas(cats, [area]));
-    if (backup.length) tiers.push(inAreas(backup, [area]));
-    if (near.length) tiers.push(inAreas(cats, near));
-    if (backup.length && near.length) tiers.push(inAreas(backup, near));
-    tiers.push(inAreas(cats, rest));
-    if (backup.length) tiers.push(inAreas(backup, rest));
+    tiers.push(inAreas(cats, [area], false));
+    if (backup.length) tiers.push(inAreas(backup, [area], true));
+    if (near.length) tiers.push(inAreas(cats, near, false));
+    if (backup.length && near.length) tiers.push(inAreas(backup, near, true));
   }
-  return tiers.filter((t) => t.length > 0);
+  return preferSeaTiers(slot, tiers);
+}
+
+// preferSea فلتر حقيقي: لما يكون فيه أماكن على البحر جوه النطاق، هي بس اللي تترشح للخانة.
+// لو مفيش، بنرجع للطبقات العادية والخانة بتتسمى بصدق (timeAlt).
+function preferSeaTiers(slot, tiers) {
+  const clean = tiers.filter((t) => t.length > 0);
+  if (!slot.preferSea) return clean;
+  const sea = clean.map((t) => t.filter(isSeaSpot)).filter((t) => t.length > 0);
+  return sea.length ? sea : clean;
 }
 
 /**
@@ -171,6 +185,11 @@ function generatePlan(opts, places) {
     let pool = tiers[0];
     const fitting = pool.filter((p) => p.price_min <= allocated * 1.25);
     if (fitting.length > 0) pool = fitting;
+    else if (budget > 0) {
+      // مفيش حاجة جوه نصيب المحطة من الميزانية: اختار من أرخص المتاح مش أعلى تقييم
+      const byCheap = [...pool].sort((a, b) => (a.price_min - b.price_min) || ((b.rating || 3.5) - (a.rating || 3.5)));
+      pool = byCheap.slice(0, Math.min(3, byCheap.length));
+    }
 
     // اختيار: أماكن البحر أولاً في فسحة البحر + تقييم أعلى + عشوائية
     const scored = pool
@@ -184,6 +203,10 @@ function generatePlan(opts, places) {
     const pick = scored[0].p;
     used.add(pick.name_en);
 
+    // لو خانة "بالبحر" مالقتش مكان على البحر فعلاً، سمّيها بصدق
+    let label = slot.time;
+    if (slot.preferSea && slot.timeAlt && !isSeaSpot(pick)) label = slot.timeAlt;
+
     // التكلفة التقديرية: نقطة وسطية بين أقل وأعلى سعر، مقيدة بالميزانية
     let est;
     if (pick.price_max === 0 || (pick.price_min === 0 && pick.price_max <= 50)) {
@@ -194,19 +217,37 @@ function generatePlan(opts, places) {
     }
 
     stops.push({
-      time: slot.time,
+      key: slot.key,
+      time: label,
       place: pick,
       est: Math.max(0, Math.round(est))
     });
   }
 
-  const total = stops.reduce((s, st) => s + st.est, 0);
+  // الميزانية مدخل أساسي: لو الإجمالي عدّاها بأكتر من 10%، نشيل أقل المحطات
+  // أهمية (حلو -> قهوة -> نشاط -> بحر/غروب -> وجبات) لحد ما ننزل تحتها.
+  // نسيب على الأقل محطتين، ولو لسه زيادة الملاحظة بتظهر للمستخدم بصدق.
+  const PRIO = { dessert: 1, coffee: 2, cafe1: 2, cafe2: 2, sahra: 3, activity: 3, sea2: 3, sea1: 4, sunset: 4, lunch: 5, dinner: 5, meal1: 5, meal2: 5 };
+  let total = stops.reduce((s, st) => s + st.est, 0);
+  if (budget > 0) {
+    while (total > Math.round(budget * 1.1) && stops.length > 2) {
+      let dropIdx = 0;
+      for (let i = 1; i < stops.length; i++) {
+        const a = stops[i], b = stops[dropIdx];
+        const pa = PRIO[a.key] != null ? PRIO[a.key] : 3;
+        const pb = PRIO[b.key] != null ? PRIO[b.key] : 3;
+        if (pa < pb || (pa === pb && a.est >= b.est)) dropIdx = i;
+      }
+      total -= stops[dropIdx].est;
+      stops.splice(dropIdx, 1);
+    }
+  }
   return { stops, total, budget };
 }
 
 // Export for Node testing (no-op in browser)
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { generatePlan, SLOT_TEMPLATES };
+  module.exports = { generatePlan, SLOT_TEMPLATES, NEARBY };
 }
 
 // ---------------------------------------------------------------------------
@@ -336,9 +377,20 @@ if (typeof document !== "undefined") {
       const budget = document.getElementById("budget").value;
       const area = areaSel.value;
       const name = document.getElementById("username").value.trim();
-      const seed = newSeed ? Math.floor(Math.random() * 1e9) : (lastInputs && lastInputs.seed);
+      let seed = newSeed ? Math.floor(Math.random() * 1e9) : (lastInputs && lastInputs.seed);
+      let plan = generatePlan({ budget, area, type: outingType, mode: dayMode, seed }, PLACES);
+      // "دّور تاني": لو الخطة طلعت نفس اللي قبلها بالظبط، جرّب seeds تانية (لحد 6).
+      // لو الأماكن المتاحة قليلة أوي هتفضل زي ما هي، وده طبيعي.
+      if (newSeed && lastPlan) {
+        const sig = (pl) => pl.stops.map((s) => s.place.name_en).join("|");
+        let tries = 0;
+        while (sig(plan) === sig(lastPlan) && tries < 6) {
+          seed = Math.floor(Math.random() * 1e9);
+          plan = generatePlan({ budget, area, type: outingType, mode: dayMode, seed }, PLACES);
+          tries++;
+        }
+      }
       lastInputs = { budget, area, type: outingType, mode: dayMode, seed, name };
-      const plan = generatePlan({ budget, area, type: outingType, mode: dayMode, seed }, PLACES);
       lastPlan = plan;
       render(plan, name);
     }
