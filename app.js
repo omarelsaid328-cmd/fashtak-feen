@@ -20,14 +20,15 @@ function photoHtml(p) {
   return `<figure class="stop-photo"><img src="${src}" alt="${p.name_ar}" loading="lazy" onerror="this.closest('figure').remove()"><figcaption>صورة: ${ph.author} · <a href="${ph.licUrl}" target="_blank" rel="noopener">${ph.lic}</a> · <a href="${ph.page}" target="_blank" rel="noopener">Wikimedia Commons</a></figcaption></figure>`;
 }
 if (typeof window !== "undefined") window.__photoHtml = photoHtml;
-const SITE_NAME = "فسحتك فين"; // ⚠️ اسم الموقع مؤقت - غيّره من هنا بس
+const SITE_NAME = "شمّة هوا";
+const SITE_EN = "Shammet Hawa";
 
 const CATEGORY_LABELS = {
-  cafe: "كافيه ☕",
-  restaurant: "مطعم 🍽️",
-  dessert: "حلويات 🍰",
-  sea: "بحر / كورنيش 🌊",
-  activity: "مكان / نشاط 📸"
+  cafe: "كافيه",
+  restaurant: "مطعم",
+  dessert: "حلويات",
+  sea: "بحر / كورنيش",
+  activity: "مكان / نشاط"
 };
 
 
@@ -45,7 +46,7 @@ const NEARBY = {
   "miami-mandara": ["san-stefano", "stanley", "gleem"]
 };
 
-// أماكن "البحر": تصنيف sea + كل كافيه/مطعم/مكان على الكورنيش أو فيو بحر (من الـ tags)
+// أماكن"البحر": تصنيف sea + كل كافيه/مطعم/مكان على الكورنيش أو فيو بحر (من الـ tags)
 function isSeaSpot(p) {
   return p.category === "sea" ||
     (p.tags || []).some((t) => /بحر|كورنيش/.test(t));
@@ -58,56 +59,56 @@ function isSeaSpot(p) {
 const SLOT_TEMPLATES = {
   mixed: {
     morning: [
-      { key: "coffee",   time: "قهوة الصبح ☀️",    cats: ["cafe"],       backup: ["dessert"],   frac: 0.20 },
-      { key: "activity", time: "نشاط الضهر 🌊",    cats: ["sea"],        backup: ["activity"], strict: true, frac: 0.10 },
-      { key: "lunch",    time: "غدا الضهر 🍽️",     cats: ["restaurant"], backup: [],            frac: 0.45 },
-      { key: "dessert",  time: "حلو العصرية 🍰",   cats: ["dessert"],    backup: ["cafe"],      frac: 0.25 }
+      { key: "coffee",   time: "قهوة الصبح",    cats: ["cafe"],       backup: ["dessert"],   frac: 0.20 },
+      { key: "activity", time: "نشاط الضهر",    cats: ["sea"],        backup: ["activity"], strict: true, frac: 0.10 },
+      { key: "lunch",    time: "غدا الضهر",     cats: ["restaurant"], backup: [],            frac: 0.45 },
+      { key: "dessert",  time: "حلو العصرية",   cats: ["dessert"],    backup: ["cafe"],      frac: 0.25 }
     ],
     night: [
-      { key: "sunset",   time: "لفة الغروب 🌅",    cats: ["sea"],        backup: ["cafe"], strict: true, frac: 0.10 },
-      { key: "dinner",   time: "العشا 🍽️",          cats: ["restaurant"], backup: [], frac: 0.45 },
-      { key: "dessert",  time: "الحلو 🍰",          cats: ["dessert"],    backup: ["cafe"], frac: 0.20 },
-      { key: "sahra",    time: "السهرة 🌙",         cats: ["cafe", "activity"], backup: [], frac: 0.25 }
+      { key: "sunset",   time: "لفة الغروب",    cats: ["sea"],        backup: ["cafe"], strict: true, frac: 0.10 },
+      { key: "dinner",   time: "العشا",          cats: ["restaurant"], backup: [], frac: 0.45 },
+      { key: "dessert",  time: "الحلو",          cats: ["dessert"],    backup: ["cafe"], frac: 0.20 },
+      { key: "sahra",    time: "السهرة",         cats: ["cafe", "activity"], backup: [], frac: 0.25 }
     ]
   },
   cafes: {
     morning: [
-      { key: "cafe1",    time: "قعدة الصبح ☕",     cats: ["cafe"],    backup: ["dessert"], frac: 0.38 },
-      { key: "cafe2",    time: "قعدة الضهر 🌤️",     cats: ["cafe"],    backup: ["dessert"], frac: 0.32 },
-      { key: "dessert",  time: "الختام 🍰",         cats: ["dessert"], backup: ["cafe"],    frac: 0.30 }
+      { key: "cafe1",    time: "قعدة الصبح",     cats: ["cafe"],    backup: ["dessert"], frac: 0.38 },
+      { key: "cafe2",    time: "قعدة الضهر",     cats: ["cafe"],    backup: ["dessert"], frac: 0.32 },
+      { key: "dessert",  time: "الختام",         cats: ["dessert"], backup: ["cafe"],    frac: 0.30 }
     ],
     night: [
-      { key: "cafe1",    time: "قعدة الغروب ☕",    cats: ["cafe"],    backup: ["dessert"], frac: 0.35 },
-      { key: "cafe2",    time: "قعدة السهرة 🌙",    cats: ["cafe"],    backup: ["dessert"], frac: 0.35 },
-      { key: "dessert",  time: "الحلو بالليل 🍰",   cats: ["dessert"], backup: ["cafe"],    frac: 0.30 }
+      { key: "cafe1",    time: "قعدة الغروب",    cats: ["cafe"],    backup: ["dessert"], frac: 0.35 },
+      { key: "cafe2",    time: "قعدة السهرة",    cats: ["cafe"],    backup: ["dessert"], frac: 0.35 },
+      { key: "dessert",  time: "الحلو بالليل",   cats: ["dessert"], backup: ["cafe"],    frac: 0.30 }
     ]
   },
   sea: {
     morning: [
-      { key: "sea1",     time: "الصبح على البحر 🌊",       cats: ["sea"],        strict: true, backup: ["activity"], frac: 0.15 },
-      { key: "coffee",   time: "قهوة الضهرية ☕",          cats: ["cafe"],       preferSea: true, backup: [], frac: 0.25 },
-      { key: "lunch",    time: "غدا بالبحر 🍽️",   timeAlt: "غدا الضهر 🍽️", cats: ["restaurant"], preferSea: true, backup: [], frac: 0.45 },
-      { key: "sea2",     time: "العصرية على الكورنيش 🌤️",  cats: ["sea"],        strict: true, backup: ["dessert", "cafe"], frac: 0.15 }
+      { key: "sea1",     time: "الصبح على البحر",       cats: ["sea"],        strict: true, backup: ["activity"], frac: 0.15 },
+      { key: "coffee",   time: "قهوة الضهرية",          cats: ["cafe"],       preferSea: true, backup: [], frac: 0.25 },
+      { key: "lunch",    time: "غدا بالبحر",   timeAlt: "غدا الضهر", cats: ["restaurant"], preferSea: true, backup: [], frac: 0.45 },
+      { key: "sea2",     time: "العصرية على الكورنيش",  cats: ["sea"],        strict: true, backup: ["dessert", "cafe"], frac: 0.15 }
     ],
     night: [
-      { key: "sea1",     time: "غروب الكورنيش 🌅",         cats: ["sea"],        strict: true, backup: ["activity"], frac: 0.10 },
-      { key: "coffee",   time: "قهوة على الهوا ☕",        cats: ["cafe"],       preferSea: true, backup: [], frac: 0.25 },
-      { key: "dinner",   time: "عشا بالبحر 🍽️",   timeAlt: "العشا 🍽️",     cats: ["restaurant"], preferSea: true, backup: [], frac: 0.50 },
-      { key: "sea2",     time: "السهرة على البحر 🌙",      cats: ["sea"],        strict: true, backup: ["cafe"], frac: 0.15 }
+      { key: "sea1",     time: "غروب الكورنيش",         cats: ["sea"],        strict: true, backup: ["activity"], frac: 0.10 },
+      { key: "coffee",   time: "قهوة على الهوا",        cats: ["cafe"],       preferSea: true, backup: [], frac: 0.25 },
+      { key: "dinner",   time: "عشا بالبحر",   timeAlt: "العشا",     cats: ["restaurant"], preferSea: true, backup: [], frac: 0.50 },
+      { key: "sea2",     time: "السهرة على البحر",      cats: ["sea"],        strict: true, backup: ["cafe"], frac: 0.15 }
     ]
   },
   food: {
     morning: [
-      { key: "meal1",    time: "فطار الصبح 🍳",     cats: ["restaurant"], backup: [],          frac: 0.35 },
-      { key: "meal2",    time: "غدا الضهر 🍽️",      cats: ["restaurant"], backup: [],          frac: 0.30 },
-      { key: "dessert",  time: "حلو بالعصرية 🍰",   cats: ["dessert"],    backup: ["cafe"],    frac: 0.20 },
-      { key: "coffee",   time: "قهوة بعد الأكل ☕", cats: ["cafe"],       backup: ["dessert"], frac: 0.15 }
+      { key: "meal1",    time: "فطار الصبح",     cats: ["restaurant"], backup: [],          frac: 0.35 },
+      { key: "meal2",    time: "غدا الضهر",      cats: ["restaurant"], backup: [],          frac: 0.30 },
+      { key: "dessert",  time: "حلو بالعصرية",   cats: ["dessert"],    backup: ["cafe"],    frac: 0.20 },
+      { key: "coffee",   time: "قهوة بعد الأكل", cats: ["cafe"],       backup: ["dessert"], frac: 0.15 }
     ],
     night: [
-      { key: "coffee",   time: "قهوة الغروب ☕",    cats: ["cafe"],       backup: ["dessert"], frac: 0.15 },
-      { key: "meal1",    time: "العشا 🍽️",          cats: ["restaurant"], backup: [],          frac: 0.45 },
-      { key: "dessert",  time: "الحلو بالليل 🍰",   cats: ["dessert"],    backup: ["cafe"],    frac: 0.20 },
-      { key: "meal2",    time: "لقمة السهرة 🌙",    cats: ["restaurant"], backup: [],          frac: 0.20 }
+      { key: "coffee",   time: "قهوة الغروب",    cats: ["cafe"],       backup: ["dessert"], frac: 0.15 },
+      { key: "meal1",    time: "العشا",          cats: ["restaurant"], backup: [],          frac: 0.45 },
+      { key: "dessert",  time: "الحلو بالليل",   cats: ["dessert"],    backup: ["cafe"],    frac: 0.20 },
+      { key: "meal2",    time: "لقمة السهرة",    cats: ["restaurant"], backup: [],          frac: 0.20 }
     ]
   }
 };
@@ -164,7 +165,7 @@ function slotCandidates(slot, area, places, used) {
   const isMeal = slot.cats.length === 1 && slot.cats[0] === "restaurant";
   const sellsDessert = (p) =>
     /حلو|مخبوز|وافل|كريب|آيس|براوني|بن بالزبدة/.test((p.tags || []).join(" ") + " " + (p.why || ""));
-  // محطة فيها "sea" تسحب من كل أماكن الكورنيش/فيو بحر، مش صف الـ sea الواحد بس
+  // محطة فيها"sea"تسحب من كل أماكن الكورنيش/فيو بحر، مش صف الـ sea الواحد بس
   const match = (cats, p, forBackup) => {
     if (used.has(p.name_en)) return false;
     if (forBackup && slot.cats.includes("dessert") && cats.includes("cafe"))
@@ -212,7 +213,7 @@ function preferSeaTiers(slot, tiers) {
 }
 
 // التكلفة التقديرية: نقطة وسطية بين أقل وأعلى سعر، مقيدة بالميزانية.
-// دالة منفصلة عشان زرار "غيّرها" يعيد الحساب بنفس القاعدة بالظبط.
+// دالة منفصلة عشان زرار"غيّرها"يعيد الحساب بنفس القاعدة بالظبط.
 function estimateCost(pick, allocated) {
   if (pick.price_max === 0 || (pick.price_min === 0 && pick.price_max <= 50)) {
     return Math.max(0, Math.round(pick.price_max)); // أماكن شبه مجانية
@@ -230,7 +231,7 @@ function generatePlan(opts, places) {
   const budget = Math.max(0, Number(opts.budget) || 0);
   const area = opts.area || "any";
   const type = SLOT_TEMPLATES[opts.type] ? opts.type : "mixed";
-  const mode = opts.mode === "night" ? "night" : "morning";
+  const mode = opts.mode === "night" ?"night" : "morning";
   const rand = rng(opts.seed != null ? opts.seed : Date.now());
 
   let slots = SLOT_TEMPLATES[type][mode];
@@ -244,7 +245,7 @@ function generatePlan(opts, places) {
     const allocated = budget * slot.frac;
     let tiers = slotCandidates(slot, area, places, used);
     if (typeof opts.exclude === "function") {
-      // استبعاد "لين": لو مفيش ولا بديل غير المستبعد في المحطة دي، بنسيبها زي ما هي (مفيش محطة بتتشال)
+      // استبعاد"لين": لو مفيش ولا بديل غير المستبعد في المحطة دي، بنسيبها زي ما هي (مفيش محطة بتتشال)
       const kept = tiers.map((t) => t.filter((p) => !opts.exclude(p))).filter((t) => t.length > 0);
       if (kept.length > 0) tiers = kept;
     }
@@ -277,7 +278,7 @@ function generatePlan(opts, places) {
     const pick = scored[0].p;
     used.add(pick.name_en);
 
-    // لو خانة "بالبحر" مالقتش مكان على البحر فعلاً، سمّيها بصدق
+    // لو خانة"بالبحر"مالقتش مكان على البحر فعلاً، سمّيها بصدق
     let label = slot.time;
     if (slot.preferSea && slot.timeAlt && !isSeaSpot(pick)) label = slot.timeAlt;
 
@@ -320,15 +321,15 @@ function generatePlan(opts, places) {
 // ---------------------------------------------------------------------------
 const OCCASIONS = {
   none:     { label: "عادي", keys: null, tags: [] },
-  birthday: { label: "عيد ميلاد 🎂", keys: { morning: ["lunch", "dessert", "coffee"], night: ["dinner", "dessert", "sahra"] }, tags: [] },
-  romantic: { label: "رومانسية 💕", keys: { morning: ["coffee", "activity", "lunch"], night: ["sunset", "dinner", "dessert"] }, tags: ["روف توب", "فيو بحر", "كورنيش", "على البحر"] },
-  family:   { label: "مع العيلة 👨‍👩‍👧", keys: null, tags: ["عائلات", "مول", "هواء طلق", "سينما"] },
-  first:    { label: "أول مرة 🌟", keys: null, tags: ["تاريخي", "كورنيش", "فيو بحر"] }
+  birthday: { label: "عيد ميلاد", keys: { morning: ["lunch", "dessert", "coffee"], night: ["dinner", "dessert", "sahra"] }, tags: [] },
+  romantic: { label: "رومانسية", keys: { morning: ["coffee", "activity", "lunch"], night: ["sunset", "dinner", "dessert"] }, tags: ["روف توب", "فيو بحر", "كورنيش", "على البحر"] },
+  family:   { label: "مع العيلة", keys: null, tags: ["عائلات", "مول", "هواء طلق", "سينما"] },
+  first:    { label: "أول مرة", keys: null, tags: ["تاريخي", "كورنيش", "فيو بحر"] }
 };
 
 function occasionOpts(occ, mode) {
   const o = OCCASIONS[occ] || OCCASIONS.none;
-  const keys = o.keys ? o.keys[mode === "night" ? "night" : "morning"] : null;
+  const keys = o.keys ? o.keys[mode === "night" ?"night" : "morning"] : null;
   const tags = o.tags;
   return {
     slotKeys: keys,
@@ -338,9 +339,9 @@ function occasionOpts(occ, mode) {
 }
 
 // ---------------------------------------------------------------------------
-// الجو: قواعد بسيطة على تاجات حقيقية في الداتا بس (مفيش تصنيف "مكيف" في الداتا،
-// فالتفضيل "مغلق" بيعتمد على تاجات مول وسينما، وعددهم قليل).
-// الحرارة اللي بنقيس عليها = "المحسوسة" من Open-Meteo.
+// الجو: قواعد بسيطة على تاجات حقيقية في الداتا بس (مفيش تصنيف"مكيف"في الداتا،
+// فالتفضيل"مغلق"بيعتمد على تاجات مول وسينما، وعددهم قليل).
+// الحرارة اللي بنقيس عليها = "المحسوسة"من Open-Meteo.
 // ---------------------------------------------------------------------------
 const WEATHER_INDOOR_TAGS = ["مول", "سينما"];
 const WEATHER_OUTDOOR_TAGS = ["كورنيش", "فيو بحر", "على البحر", "روف توب", "هواء طلق"];
@@ -377,7 +378,7 @@ function bestAreaPlan(base, places, areaIds) {
   return best;
 }
 
-// "مش المعتاد": مفيش في الداتا عدد تقييمات أو شهرة، فمقدرش أقول "مجهول". اللي بنقدر
+// "مش المعتاد": مفيش في الداتا عدد تقييمات أو شهرة، فمقدرش أقول"مجهول". اللي بنقدر
 // نقوله بصدق: الأماكن اللي بتظهر أقل في الخطط العادية. بنعد ظهور كل مكان في مصفوفة
 // خطط (كل الأنواع والمناطق والميزانيات) وبنستبعد أكتر ٦٠ مكان ظهوراً.
 let _popularCache = null;
@@ -419,7 +420,7 @@ if (typeof document !== "undefined") {
 
     // نوع الفسحة
     // صبح ولا ليل: الافتراضي على حسب الساعة، والسؤال ظاهر في أول الفورم
-    let dayMode = (() => { const h = new Date().getHours(); return (h >= 6 && h < 16) ? "morning" : "night"; })();
+    let dayMode = (() => { const h = new Date().getHours(); return (h >= 6 && h < 16) ?"morning" : "night"; })();
     const modePills = document.querySelectorAll("#day-mode .pill");
     modePills.forEach((pill) => {
       if (pill.dataset.mode === dayMode) pill.classList.add("active");
@@ -459,7 +460,7 @@ if (typeof document !== "undefined") {
     let weatherOn = false;
     let weatherInfo = null; // { rule, temp, feels, hourLabel, mode }
     let weatherPending = null;
-    function hourLabelAr(h) { const ap = h >= 12 ? "م" : "ص"; return `${fmt(h % 12 || 12)} ${ap}`; }
+    function hourLabelAr(h) { const ap = h >= 12 ?"م" : "ص"; return `${fmt(h % 12 || 12)} ${ap}`; }
     function fetchWeather() {
       const wantHour = dayMode === "night" ? 20 : 12;
       const wHint = document.getElementById("weather-hint");
@@ -498,7 +499,7 @@ if (typeof document !== "undefined") {
         pill.classList.add("active");
         hiddenGems = pill.dataset.g === "1";
         document.getElementById("gems-hint").textContent = hiddenGems
-          ? "بنفضّل الأماكن اللي بتظهر أقل في خططنا العادية (بنستبعد أكتر ٦٠ مكان ظهوراً، ولو محطة معندهاش بديل بنسيبها زي ما هي، وممكن اليوم يطلع أقصر شوية). مفيش عندنا بيانات شهرة، فده «أقل ظهوراً» مش «مجهول» بالتأكيد."
+          ?"بنفضّل الأماكن اللي بتظهر أقل في خططنا العادية (بنستبعد أكتر ٦٠ مكان ظهوراً، ولو محطة معندهاش بديل بنسيبها زي ما هي، وممكن اليوم يطلع أقصر شوية). مفيش عندنا بيانات شهرة، فده «أقل ظهوراً» مش «مجهول» بالتأكيد."
           : "";
       });
     });
@@ -511,7 +512,7 @@ if (typeof document !== "undefined") {
         pill.classList.add("active");
         walk = pill.dataset.walk === "1";
         document.getElementById("car-hint").textContent = walk
-          ? `كل محطة على بُعد مشي من اللي قبلها (لحد ${fmt(WALK_STEP_KM)} كم بخط مستقيم). بتشتغل على الأماكن اللي معانا موقعها بالظبط (${fmt(walkable)} من ${fmt(PLACES.length)}).`
+          ?`كل محطة على بُعد مشي من اللي قبلها (لحد ${fmt(WALK_STEP_KM)} كم بخط مستقيم). بتشتغل على الأماكن اللي معانا موقعها بالظبط (${fmt(walkable)} من ${fmt(PLACES.length)}).`
           : "";
       });
     });
@@ -520,7 +521,7 @@ if (typeof document !== "undefined") {
       document.getElementById("type-field").classList.toggle("hidden", flow !== "full");
       document.getElementById("flow-hint").textContent = FLOW_HINTS[flow];
       document.getElementById("generate").textContent =
-        flow === "budget" ? "اظبطلي على قد ميزانيتي 💰" : flow === "two" ? "فسحة الساعتين ⏱️" : "اظبطلي يومي ✨";
+        flow === "budget" ?"رتّب على قد ميزانيتي" : flow === "two" ?"فسحة الساعتين" : "رتّب يومي";
     }
     document.querySelectorAll("#flow .pill").forEach((pill) => {
       pill.addEventListener("click", () => {
@@ -545,12 +546,12 @@ if (typeof document !== "undefined") {
     let lastPlanId = null;
 
     function fmtKm(km) {
-      return km < 1 ? `${fmt(Math.round(km * 10) * 100)} م` : `${km.toLocaleString("ar-EG", { maximumFractionDigits: 1 })} كم`;
+      return km < 1 ?`${fmt(Math.round(km * 10) * 100)} م` : `${km.toLocaleString("ar-EG", { maximumFractionDigits: 1 })} كم`;
     }
     function minWord(n) {
       if (n === 1) return "دقيقة";
       if (n === 2) return "دقيقتين";
-      return n <= 10 ? `${fmt(n)} دقايق` : `${fmt(n)} دقيقة`;
+      return n <= 10 ?`${fmt(n)} دقايق` : `${fmt(n)} دقيقة`;
     }
     function legInfo(a, b) {
       const ca = placeCoords(a), cb = placeCoords(b);
@@ -567,7 +568,7 @@ if (typeof document !== "undefined") {
           t += dur + (lastInputs && lastInputs.walk && leg ? walkMinutes(leg) : 15);
         }
         let h = Math.floor(t / 60) % 24; const m = t % 60;
-        const ap = h >= 12 ? "م" : "ص"; h = h % 12 || 12;
+        const ap = h >= 12 ?"م" : "ص"; h = h % 12 || 12;
         return `${fmt(h)}:${String(m).padStart(2, "0").replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d])} ${ap}`;
       });
     }
@@ -592,7 +593,7 @@ if (typeof document !== "undefined") {
       const bar = opts.reduce((a, b) => Math.abs(b - quarterKm) < Math.abs(a - quarterKm) ? b : a);
       const barPx = bar * sc;
       const toAr = (n) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
-      const barLabel = bar < 1 ? `${toAr(bar * 1000)} م` : `${toAr(bar)} كم`;
+      const barLabel = bar < 1 ?`${toAr(bar * 1000)} م` : `${toAr(bar)} كم`;
       // لو محطتين فوق بعض تقريباً، نزحزح الدايرة بس عشان الاتنين يبانوا (المسار نفسه على الإحداثيات الحقيقية)
       const placed = [];
       P.forEach((q) => {
@@ -613,13 +614,13 @@ if (typeof document !== "undefined") {
       document.getElementById("map-legend").innerHTML = pts.map((x) => `<span><b>${fmt(x.i + 1)}</b>${x.st.place.name_ar}</span>`).join("");
       const missing = plan.stops.length - pts.length;
       document.getElementById("map-note").textContent =
-        (missing ? `${fmt(missing)} محطة معندناش موقعها بالظبط فمش على الخريطة. ` : "") +
+        (missing ?`${fmt(missing)} محطة معندناش موقعها بالظبط فمش على الخريطة. ` : "") +
         "الخريطة مبسطة بنقط الأماكن الحقيقية من غير شوارع. الشوارع في خرائط جوجل.";
       const ll = (x) => `${x.c.lat},${x.c.lng}`;
       const mid = pts.slice(1, -1).map(ll).join("|");
-      const mode = lastInputs && lastInputs.walk ? "walking" : "driving";
+      const mode = lastInputs && lastInputs.walk ?"walking" : "driving";
       document.getElementById("gmaps-route").href =
-        `https://www.google.com/maps/dir/?api=1&origin=${ll(pts[0])}&destination=${ll(pts[pts.length - 1])}${mid ? "&waypoints=" + encodeURIComponent(mid) : ""}&travelmode=${mode}`;
+        `https://www.google.com/maps/dir/?api=1&origin=${ll(pts[0])}&destination=${ll(pts[pts.length - 1])}${mid ?"&waypoints=" + encodeURIComponent(mid) : ""}&travelmode=${mode}`;
       card.classList.remove("hidden");
     }
 
@@ -646,15 +647,15 @@ if (typeof document !== "undefined") {
       if (lastInputs && lastInputs.occasion && lastInputs.occasion !== "none") notes.push(`المناسبة: ${OCCASIONS[lastInputs.occasion].label}`);
       noteEl.textContent = notes.join(" ");
       const saveBtn = document.getElementById("save-plan");
-      saveBtn.textContent = "💾 احفظ في فسحاتي";
+      saveBtn.textContent = "احفظ في فسحاتي";
       saveBtn.classList.remove("done");
 
       greeting.textContent = name
-        ? `يومك جاهز يا ${name}! 🎉`
-        : "يومك جاهز! 🎉";
+        ?`اتفضل يا ${name}، يومك مترتّب`
+        : "يومك مترتّب";
 
       if (plan.stops.length === 0) {
-        timeline.innerHTML = `<div class="card"><p>${lastInputs && lastInputs.walk ? "مفيش مسار مشي مظبوط في المنطقة دي دلوقتي 😅 جرّب منطقة تانية أو خلّيها «عادي».": "للأسف ملقيناش أماكن مناسبة للاختيارات دي دلوقتي 😅 جرّب منطقة تانية أو نوع فسحة مختلف."}</p></div>`;
+        timeline.innerHTML = `<div class="card"><p>${lastInputs && lastInputs.walk ?"مفيش مسار مشي مظبوط في المنطقة دي دلوقتي  جرّب منطقة تانية أو خلّيها «عادي».": "للأسف ملقيناش أماكن مناسبة للاختيارات دي دلوقتي  جرّب منطقة تانية أو نوع فسحة مختلف."}</p></div>`;
       }
 
       const clocks = stopClocks(plan);
@@ -665,9 +666,9 @@ if (typeof document !== "undefined") {
           const leg = legInfo(plan.stops[i - 1].place, p);
           if (leg) {
             const lg = document.createElement("div");
-            lg.className = "leg" + (lastInputs && lastInputs.walk ? " walk" : "");
+            lg.className = "leg" + (lastInputs && lastInputs.walk ?" walk" : "");
             lg.textContent = lastInputs && lastInputs.walk
-              ? `🚶 مشي حوالي ${minWord(walkMinutes(leg))} (${fmtKm(leg)})`
+              ?`مشي حوالي ${minWord(walkMinutes(leg))} (${fmtKm(leg)})`
               : `↕ حوالي ${fmtKm(leg)} من اللي قبلها (بخط مستقيم)`;
             timeline.appendChild(lg);
           }
@@ -681,15 +682,15 @@ if (typeof document !== "undefined") {
           <div class="stop-name">${p.name_ar}</div>
           <div><span class="stop-cat">${CATEGORY_LABELS[p.category] || p.category}</span></div>
           <div class="stop-why">${p.why || ""}</div>
-          ${occTagsFor(p).length ? `<div class="stop-tags">${occTagsFor(p).map((t) => `<span class="stop-tag">${t}</span>`).join("")}</div>` : ""}
-          ${p.try && p.try.length ? `<div class="stop-try">🍴 جرّب كذا: ${p.try.join(" أو ")}</div>` : ""}
+          ${occTagsFor(p).length ?`<div class="stop-tags">${occTagsFor(p).map((t) => `<span class="stop-tag">${t}</span>`).join("")}</div>` : ""}
+          ${p.try && p.try.length ?`<div class="stop-try">جرّب كذا: ${p.try.join("أو")}</div>` : ""}
           <div class="stop-footer">
-            <span class="stop-price ${isFree ? "free" : ""}">${
-              isFree ? "بلاش! 🎁" : `حوالي ${fmt(p.price_min)} - ${fmt(p.price_max)} جنيه`
+            <span class="stop-price ${isFree ?"free" : ""}">${
+              isFree ?"بلاش!" : `حوالي ${fmt(p.price_min)} - ${fmt(p.price_max)} جنيه`
             }</span>
-            <a class="maps-link" href="${p.maps_url}" target="_blank" rel="noopener">📍 الموقع</a>
-            ${p.phone ? `<a class="call-link" href="tel:${p.phone}">📞 اتصل</a>` : ""}
-            <button type="button" class="swap-btn">غيّرها 🔄</button>
+            <a class="maps-link" href="${p.maps_url}" target="_blank" rel="noopener">الموقع</a>
+            ${p.phone ?`<a class="call-link" href="tel:${p.phone}">اتصل</a>` : ""}
+            <button type="button" class="swap-btn">غيّرها </button>
           </div>
           <div class="swap-list hidden"></div>`;
         el.querySelector(".swap-btn").addEventListener("click", () => toggleSwap(el, i));
@@ -711,11 +712,11 @@ if (typeof document !== "undefined") {
         if (diff >= 0) {
           fill.classList.remove("over");
           note.textContent = diff > 0
-            ? `كفاية وفاضل معاك حوالي ${fmt(diff)} جنيه 👌`
-            : `مظبوط على الميزانية بالظبط 👌`;
+            ?`كفاية وفاضل معاك حوالي ${fmt(diff)} جنيه`
+            : `مظبوط على الميزانية بالظبط`;
         } else {
           fill.classList.add("over");
-          note.textContent = `أعلى من ميزانيتك بحوالي ${fmt(-diff)} جنيه - دوس "دّور تاني" لو عايز أرخص 🔄`;
+          note.textContent = `أعلى من ميزانيتك بحوالي ${fmt(-diff)} جنيه - دوس"دّور تاني"لو عايز أرخص`;
         }
       } else {
         fill.style.width = "0%";
@@ -770,19 +771,19 @@ if (typeof document !== "undefined") {
       const alts = alternativesFor(st);
       list.innerHTML = "";
       if (!alts.length) {
-        list.innerHTML = `<div class="swap-empty">مفيش بدائل تانية قريبة من نفس النوع دلوقتي 🙏</div>`;
+        list.innerHTML = `<div class="swap-empty">مفيش بدائل تانية قريبة من نفس النوع دلوقتي </div>`;
       } else {
         alts.forEach((alt) => {
           const b = document.createElement("button");
           b.type = "button";
           b.className = "swap-option";
           b.innerHTML = `<span class="swap-name">${alt.name_ar}</span><span class="swap-meta">${
-            alt.price_max === 0 ? "بلاش" : `حوالي ${fmt(alt.price_min)} - ${fmt(alt.price_max)} جنيه`
-          }${alt.rating ? ` · ⭐ ${alt.rating}` : ""}</span>`;
+            alt.price_max === 0 ?"بلاش" : `حوالي ${fmt(alt.price_min)} - ${fmt(alt.price_max)} جنيه`
+          }${alt.rating ?` ·  ${alt.rating}` : ""}</span>`;
           b.addEventListener("click", () => {
             st.place = alt;
             st.est = estimateCost(alt, st.allocated);
-            // لو خانة "بالبحر" اتحلت ببديل مش على البحر، سمّيها بصدق تاني
+            // لو خانة"بالبحر"اتحلت ببديل مش على البحر، سمّيها بصدق تاني
             st.time = (st.slot.preferSea && st.slot.timeAlt && !isSeaSpot(alt)) ? st.slot.timeAlt : st.slot.time;
             lastPlan.total = lastPlan.stops.reduce((sum, x) => sum + x.est, 0);
             render(lastPlan, lastInputs.name);
@@ -795,22 +796,22 @@ if (typeof document !== "undefined") {
 
     function planText(plan, name, areaLabel, modeLabel) {
       const lines = [];
-      lines.push(`${SITE_NAME} 🌊 - خطة يوم في إسكندرية`);
+      lines.push(`${SITE_NAME} (${SITE_EN}) - خطة يوم في إسكندرية`);
       if (name) lines.push(`لـ ${name}`);
       lines.push(`المنطقة: ${areaLabel}`);
       if (modeLabel) lines.push(`الخروجة: ${modeLabel}`);
-      if (lastInputs && lastInputs.flow === "two") lines.push("فسحة ساعتين ⏱️");
+      if (lastInputs && lastInputs.flow === "two") lines.push("فسحة ساعتين");
       if (lastInputs && lastInputs.occasion && lastInputs.occasion !== "none") lines.push(`المناسبة: ${OCCASIONS[lastInputs.occasion].label}`);
       lines.push("");
       plan.stops.forEach((st, i) => {
         const p = st.place;
-        const price = st.est === 0 ? "بلاش" : `${fmt(p.price_min)}-${fmt(p.price_max)} جنيه`;
+        const price = st.est === 0 ?"بلاش" : `${fmt(p.price_min)}-${fmt(p.price_max)} جنيه`;
         lines.push(`${i + 1}. ${st.time} - ${p.name_ar} (${price})`);
-        lines.push(`   📍 ${p.maps_url}`);
+        lines.push(`    ${p.maps_url}`);
       });
       lines.push("");
-      lines.push(`التكلفة التقريبية: ${fmt(plan.total)} جنيه${plan.budget ? ` من أصل ${fmt(plan.budget)}` : ""}`);
-      lines.push(`خطط فسحتك من هنا: ${location.href}`);
+      lines.push(`التكلفة التقريبية: ${fmt(plan.total)} جنيه${plan.budget ?`من أصل ${fmt(plan.budget)}` : ""}`);
+      lines.push(`الخطة هنا: ${location.href}`);
       return lines.join("\n");
     }
 
@@ -853,7 +854,7 @@ if (typeof document !== "undefined") {
       const err = document.getElementById("form-error");
       err.classList.add("hidden");
       if (flow === "budget" && !(Number(budget) > 0)) {
-        err.textContent = "اكتب ميزانيتك الأول عشان نظبطلك اليوم على قدها 💰";
+        err.textContent = "اكتب ميزانيتك الأول عشان نظبطلك اليوم على قدها";
         err.classList.remove("hidden");
         return;
       }
@@ -887,7 +888,7 @@ if (typeof document !== "undefined") {
     }
     function updateSavedCount() {
       const n = loadSaved().length;
-      document.getElementById("saved-count").textContent = n ? `(${fmt(n)})` : "";
+      document.getElementById("saved-count").textContent = n ?`(${fmt(n)})` : "";
     }
     updateSavedCount();
 
@@ -909,7 +910,7 @@ if (typeof document !== "undefined") {
       const ok = storeSaved(list);
       if (ok && isNew) awardOnSave(lastInputs.area, wasTried);
       const btn = document.getElementById("save-plan");
-      btn.textContent = ok ? "✅ اتحفظت في فسحاتي" : "المتصفح مش مسمح بالحفظ 😕";
+      btn.textContent = ok ?"اتحفظت في فسحاتي" : "المتصفح مش مسمح بالحفظ";
       btn.classList.toggle("done", ok);
       updateSavedCount();
     });
@@ -940,7 +941,7 @@ if (typeof document !== "undefined") {
       const list = loadSaved();
       box.innerHTML = "";
       if (!list.length) {
-        box.innerHTML = `<div class="card saved-empty">لسه مفيش فسحات محفوظة. اعمل خطة ودوس «احفظ في فسحاتي» 📒</div>`;
+        box.innerHTML = `<div class="card saved-empty">لسه مفيش فسحات محفوظة. اعمل خطة ودوس «احفظ في فسحاتي» </div>`;
         return;
       }
       list.forEach((rec) => {
@@ -950,17 +951,17 @@ if (typeof document !== "undefined") {
         const el = document.createElement("div");
         el.className = "card saved-card";
         el.innerHTML = `
-          <div class="saved-head"><span class="saved-title">${areaLabel} · ${rec.inputs.mode === "night" ? "ليل 🌙" : "صبح 🌅"}</span><span class="saved-date">${d}</span></div>
+          <div class="saved-head"><span class="saved-title">${areaLabel} · ${rec.inputs.mode === "night" ?"ليل" : "صبح"}</span><span class="saved-date">${d}</span></div>
           <div class="saved-stops">${names.join(" ← ")}</div>
-          <div class="saved-total">حوالي ${fmt(rec.total)} جنيه${rec.budget ? ` من ${fmt(rec.budget)}` : ""}</div>
+          <div class="saved-total">حوالي ${fmt(rec.total)} جنيه${rec.budget ?`من ${fmt(rec.budget)}` : ""}</div>
           <div class="stars" aria-label="تقييم الفسحة"></div>
           <input class="saved-note-input" type="text" maxlength="120" placeholder="ملاحظتك بعد الفسحة (اختياري)">
           <div class="saved-actions"><button type="button" class="open">افتحها</button><button type="button" class="del">امسحها</button></div>`;
         const stars = el.querySelector(".stars");
         for (let n = 1; n <= 5; n++) {
           const b = document.createElement("button");
-          b.type = "button"; b.className = "star" + (n <= (rec.rating || 0) ? " on" : ""); b.textContent = "★";
-          b.setAttribute("aria-label", n + " من 5");
+          b.type = "button"; b.className = "star" + (n <= (rec.rating || 0) ?" on" : ""); b.textContent = "★";
+          b.setAttribute("aria-label", n + "من 5");
           b.addEventListener("click", () => {
             const l = loadSaved(); const r = l.find((x) => x.id === rec.id);
             if (r) { r.rating = (r.rating === n ? 0 : n); storeSaved(l); renderSaved(); }
@@ -999,12 +1000,12 @@ if (typeof document !== "undefined") {
       document.getElementById("ppl-n").textContent = fmt(people);
       const gt = document.getElementById("group-total");
       gt.innerHTML = lastPlan && people > 1
-        ? `التقدير للفرد حوالي <b>${fmt(lastPlan.total)}</b> جنيه، يعني للـ${fmt(people)} حوالي <b>${fmt(lastPlan.total * people)}</b> جنيه (الأسعار في بياناتنا لكل فرد).`
+        ?`التقدير للفرد حوالي <b>${fmt(lastPlan.total)}</b> جنيه، يعني للـ${fmt(people)} حوالي <b>${fmt(lastPlan.total * people)}</b> جنيه (الأسعار في بياناتنا لكل فرد).`
         : "";
       const bill = parseInt(document.getElementById("bill").value, 10);
       const be = document.getElementById("bill-each");
       be.innerHTML = bill > 0
-        ? `الحساب ${fmt(bill)} جنيه على ${fmt(people)}: <b>${fmt(Math.ceil(bill / people))}</b> جنيه للواحد${people > 1 && bill % people ? " (مقرّبة لفوق، فالمجموع بيزيد جنيهات بسيطة)" : ""}.`
+        ?`الحساب ${fmt(bill)} جنيه على ${fmt(people)}: <b>${fmt(Math.ceil(bill / people))}</b> جنيه للواحد${people > 1 && bill % people ?" (مقرّبة لفوق، فالمجموع بيزيد جنيهات بسيطة)" : ""}.`
         : "";
     }
     document.getElementById("ppl-minus").addEventListener("click", () => { people = Math.max(1, people - 1); updateSplit(); });
@@ -1016,7 +1017,7 @@ if (typeof document !== "undefined") {
       const line = document.getElementById("dice-line");
       const faces = ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
       let n = 0;
-      line.innerHTML = `<span class="dice">🎲</span> بنرمي النرد...`;
+      line.innerHTML = `<span class="dice">⚀</span> بنرمي النرد...`;
       const timer = setInterval(() => { line.innerHTML = `<span class="dice">${faces[n++ % 6]}</span> بنرمي النرد...`; }, 120);
       setTimeout(() => {
         clearInterval(timer);
@@ -1037,7 +1038,7 @@ if (typeof document !== "undefined") {
         const typeLabel = document.querySelector(`#outing-type [data-type="${type}"]`).textContent.trim();
         const occLabel = OCCASIONS[occ].label;
         const areaLabel = AREAS.find((a) => a.id === area).label;
-        line.textContent = `🎲 الدور وقع على: ${areaLabel} · ${typeLabel}${occ !== "none" ? " · " + occLabel : ""}${budgetPicked ? ` · ميزانية ${fmt(budget)} جنيه (إحنا اخترناها)` : ""}`;
+        line.textContent = `الدور وقع على: ${areaLabel} · ${typeLabel}${occ !== "none" ?" · " + occLabel : ""}${budgetPicked ?` · ميزانية ${fmt(budget)} جنيه (إحنا اخترناها)` : ""}`;
         Promise.resolve(weatherOn ? weatherPending : null).then(() => run(true));
       }, 1100);
     });
@@ -1079,8 +1080,8 @@ if (typeof document !== "undefined") {
       box.classList.remove("hidden");
       box.classList.toggle("done", done);
       box.innerHTML = done
-        ? `✅ <strong>تحدي الأسبوع اتعمل!</strong> جرّبت ${label}. نقاطك: <strong>${fmt(g.points || 0)}</strong>`
-        : `🏆 <strong>تحدي الأسبوع:</strong> جرّب منطقة ${label} واحفظ فسحة فيها تاخد ١٠ نقط. نقاطك: <strong>${fmt(g.points || 0)}</strong>`;
+        ?` <strong>تحدي الأسبوع اتعمل!</strong> جرّبت ${label}. نقاطك: <strong>${fmt(g.points || 0)}</strong>`
+        : ` <strong>تحدي الأسبوع:</strong> جرّب منطقة ${label} واحفظ فسحة فيها تاخد ١٠ نقط. نقاطك: <strong>${fmt(g.points || 0)}</strong>`;
       if (!done) {
         const b = document.createElement("button"); b.type = "button"; b.textContent = "اقبل التحدي";
         b.addEventListener("click", () => { areaSel.value = area; document.querySelector('#flow [data-flow="full"]').click(); document.getElementById("budget").focus(); });
@@ -1091,9 +1092,9 @@ if (typeof document !== "undefined") {
       const tried = triedAreas();
       const g = loadGame();
       const box = document.getElementById("game");
-      box.innerHTML = `<div class="game-title">🗺️ مناطق جرّبتها: ${fmt(tried.size)} من ${fmt(GAME_AREAS.length)} · نقاط: ${fmt(g.points || 0)}</div>
+      box.innerHTML = `<div class="game-title">مناطق جرّبتها: ${fmt(tried.size)} من ${fmt(GAME_AREAS.length)} · نقاط: ${fmt(g.points || 0)}</div>
         <div class="game-sub">بتتلوّن المنطقة لما تحفظ فسحة فيها (مش خريطة جغرافية، مجرد لوحة مناطق). حفظ فسحة في منطقة جديدة = ٥ نقط.</div>
-        <div class="area-grid">${GAME_AREAS.map((a) => `<div class="area-chip${tried.has(a.id) ? " tried" : ""}">${a.label}</div>`).join("")}</div>`;
+        <div class="area-grid">${GAME_AREAS.map((a) => `<div class="area-chip${tried.has(a.id) ?" tried" : ""}">${a.label}</div>`).join("")}</div>`;
     }
     // بنحسب النقط عند الحفظ: منطقة جديدة +٥، وتحدي الأسبوع +١٠ (مرة واحدة في الأسبوع)
     function awardOnSave(area, wasTried) {
@@ -1133,7 +1134,7 @@ if (typeof document !== "undefined") {
       });
       const link = location.origin + location.pathname + "?g=" + b64enc(g);
       const lines = [];
-      lines.push(`${SITE_NAME} 🌊 - صوّتوا على فسحتنا 🗳️`);
+      lines.push(`${SITE_NAME} - صوّتوا على فسحتنا`);
       if (g.n) lines.push(`من ${g.n}`);
       lines.push("افتح اللينك واختار اللي يعجبك من كل محطة وابعت صوتك:");
       lines.push(link);
@@ -1144,20 +1145,20 @@ if (typeof document !== "undefined") {
     function initVote(code) {
       let g;
       try { g = b64dec(code); } catch (e) { g = null; }
-      const tpl = g && SLOT_TEMPLATES[g.t] && SLOT_TEMPLATES[g.t][g.m === "night" ? "night" : "morning"];
+      const tpl = g && SLOT_TEMPLATES[g.t] && SLOT_TEMPLATES[g.t][g.m === "night" ?"night" : "morning"];
       const valid = g && g.v === 1 && tpl && Array.isArray(g.s) && g.s.length &&
         g.s.every((x) => Array.isArray(x[1]) && x[1].length && x[1].every(findPlace) && tpl.find((sl) => sl.key === x[0]));
       ["tabs", "form-section", "plan-section", "saved-section"].forEach((id) => document.getElementById(id).classList.add("hidden"));
       const sec = document.getElementById("vote-section");
       sec.classList.remove("hidden");
       if (!valid) {
-        document.getElementById("vote-title").textContent = "اللينك ده مش شغال 😕";
+        document.getElementById("vote-title").textContent = "اللينك ده مش شغال";
         document.getElementById("vote-sub").textContent = "ممكن يكون اتقطع أو الأماكن اتحدثت. اطلب من صاحب الخطة يبعته تاني.";
         document.querySelectorAll("#vote-section .card").forEach((x) => x.classList.add("hidden"));
         return;
       }
       document.getElementById("vote-sub").textContent =
-        (g.n ? `${g.n} عامل خطة ويسألك تختار.` : "اختار أحلى مكان لكل محطة.") + " أول اختيار هو اقتراح صاحب الخطة.";
+        (g.n ?`${g.n} عامل خطة ويسألك تختار.` : "اختار أحلى مكان لكل محطة.") + "أول اختيار هو اقتراح صاحب الخطة.";
       const slotOf = (key) => tpl.find((sl) => sl.key === key);
       const choice = g.s.map(() => 0);
       const box = document.getElementById("vote-stops");
@@ -1169,8 +1170,8 @@ if (typeof document !== "undefined") {
         x[1].forEach((en, k) => {
           const p = findPlace(en);
           const b = document.createElement("button");
-          b.type = "button"; b.className = "vote-opt" + (k === 0 ? " on" : "");
-          b.innerHTML = `<span class="vo-name">${p.name_ar}${k === 0 ? ' <span class="vo-tag">اقتراح صاحب الخطة</span>' : ""}</span><span class="vo-meta">${p.price_max === 0 ? "بلاش" : `حوالي ${fmt(p.price_min)} - ${fmt(p.price_max)} جنيه`}${p.rating ? ` · ⭐ ${p.rating}` : ""}</span>`;
+          b.type = "button"; b.className = "vote-opt" + (k === 0 ?" on" : "");
+          b.innerHTML = `<span class="vo-name">${p.name_ar}${k === 0 ?' <span class="vo-tag">اقتراح صاحب الخطة</span>' : ""}</span><span class="vo-meta">${p.price_max === 0 ?"بلاش" : `حوالي ${fmt(p.price_min)} - ${fmt(p.price_max)} جنيه`}${p.rating ?` ·  ${p.rating}` : ""}</span>`;
           b.addEventListener("click", () => {
             choice[i] = k;
             card.querySelectorAll(".vote-opt").forEach((o, j) => o.classList.toggle("on", j === k));
@@ -1183,11 +1184,11 @@ if (typeof document !== "undefined") {
       document.getElementById("vote-send").addEventListener("click", () => {
         const name = document.getElementById("voter-name").value.trim().replace(/[|\n]/g, " ") || "صاحبك";
         const bud = parseInt(document.getElementById("voter-budget").value, 10);
-        const lines = [`صوّتّ في فسحة الشلة 🗳️ (${name})`];
+        const lines = [`صوّتّ في فسحة الشلة (${name})`];
         g.s.forEach((x, i) => lines.push(`${i + 1}. ${slotOf(x[0]).time}: ${findPlace(x[1][choice[i]]).name_ar}`));
         if (bud > 0) lines.push(`ميزانيتي: ${fmt(bud)} جنيه`);
         lines.push("");
-        lines.push(`كود الصوت (متمسحوش): FF1|${g.id}|${name}|${choice.join(",")}${bud > 0 ? "|B" + bud : ""}`);
+        lines.push(`كود الصوت (متمسحوش): FF1|${g.id}|${name}|${choice.join(",")}${bud > 0 ?"|B" + bud : ""}`);
         window.open("https://wa.me/?text=" + encodeURIComponent(lines.join("\n")), "_blank", "noopener");
       });
 
@@ -1202,7 +1203,7 @@ if (typeof document !== "undefined") {
           votes.set(m[2].trim() || ("v" + votes.size), { ch, b: m[4] ? Number(m[4]) : null });
         }
         const out = document.getElementById("tally-out");
-        if (!votes.size) { out.innerHTML = `<p class="tally-row">مفيش أصوات صالحة في الرسائل دي${ignored ? ` (اتجاهلنا ${fmt(ignored)} لأنها لفسحة تانية أو ناقصة)` : ""}.</p>`; return; }
+        if (!votes.size) { out.innerHTML = `<p class="tally-row">مفيش أصوات صالحة في الرسائل دي${ignored ?` (اتجاهلنا ${fmt(ignored)} لأنها لفسحة تانية أو ناقصة)` : ""}.</p>`; return; }
         const arr = [...votes.values()];
         const winners = g.s.map((x, i) => {
           const cnt = x[1].map(() => 0);
@@ -1210,7 +1211,7 @@ if (typeof document !== "undefined") {
           let w = 0; cnt.forEach((c, k) => { if (c > cnt[w]) w = k; }); // التعادل لصالح اقتراح صاحب الخطة
           return { w, cnt };
         });
-        let html = `<p class="tally-row"><b>${fmt(arr.length)}</b> صوت${ignored ? ` (اتجاهلنا ${fmt(ignored)})` : ""}. التعادل بيروح لاقتراح صاحب الخطة.</p>`;
+        let html = `<p class="tally-row"><b>${fmt(arr.length)}</b> صوت${ignored ?` (اتجاهلنا ${fmt(ignored)})` : ""}. التعادل بيروح لاقتراح صاحب الخطة.</p>`;
         let total = 0;
         g.s.forEach((x, i) => {
           const p = findPlace(x[1][winners[i].w]);
@@ -1222,13 +1223,13 @@ if (typeof document !== "undefined") {
         const budgets = arr.map((v) => v.b).filter((b) => b);
         if (budgets.length) {
           const mn = Math.min(...budgets);
-          html += `<div class="tally-row">أقل ميزانية وصلت: ${fmt(mn)} جنيه (${fmt(budgets.length)} من ${fmt(arr.length)} ذكروا ميزانية). ${total <= mn ? "الخطة داخلها 👌" : "الخطة أعلى منها بحوالي " + fmt(total - mn) + " جنيه، فكّر تبدّل محطة."}</div>`;
+          html += `<div class="tally-row">أقل ميزانية وصلت: ${fmt(mn)} جنيه (${fmt(budgets.length)} من ${fmt(arr.length)} ذكروا ميزانية). ${total <= mn ?"الخطة داخلها" : "الخطة أعلى منها بحوالي" + fmt(total - mn) + "جنيه، فكّر تبدّل محطة."}</div>`;
         }
-        html += `<button type="button" class="cta whatsapp" id="tally-share">📤 ابعت الخطة النهائية للشلة</button></div>`;
+        html += `<button type="button" class="cta whatsapp" id="tally-share">ابعت الخطة النهائية للشلة</button></div>`;
         out.innerHTML = html;
         document.getElementById("tally-share").addEventListener("click", () => {
-          const lines = [`${SITE_NAME} 🌊 - الخطة النهائية بعد التصويت 🎉`];
-          g.s.forEach((x, i) => { const p = findPlace(x[1][winners[i].w]); lines.push(`${i + 1}. ${slotOf(x[0]).time} - ${p.name_ar}`); lines.push(`   📍 ${p.maps_url}`); });
+          const lines = [`${SITE_NAME} - الخطة النهائية بعد التصويت`];
+          g.s.forEach((x, i) => { const p = findPlace(x[1][winners[i].w]); lines.push(`${i + 1}. ${slotOf(x[0]).time} - ${p.name_ar}`); lines.push(`    ${p.maps_url}`); });
           lines.push(`التكلفة التقريبية للفرد: ${fmt(total)} جنيه`);
           window.open("https://wa.me/?text=" + encodeURIComponent(lines.join("\n")), "_blank", "noopener");
         });
@@ -1243,7 +1244,7 @@ if (typeof document !== "undefined") {
     document.getElementById("share").addEventListener("click", () => {
       if (!lastPlan) return;
       const areaLabel = AREAS.find((a) => a.id === (lastInputs.area || "any")).label;
-      const modeLabel = lastInputs.mode === "night" ? "ليل 🌙" : "صبح 🌅";
+      const modeLabel = lastInputs.mode === "night" ?"ليل" : "صبح";
       const text = planText(lastPlan, lastInputs.name, areaLabel, modeLabel);
       window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
     });
@@ -1260,12 +1261,13 @@ if (typeof document !== "undefined") {
       const F = (w, px) => `${w} ${px}px Cairo, system-ui, sans-serif`;
       x.fillStyle = "#f3ede2"; x.fillRect(0, 0, W, H);
       x.fillStyle = "#4a5140"; x.fillRect(0, 0, W, 300);
-      x.fillStyle = "#f3ede2"; x.font = F(800, 84); x.fillText(SITE_NAME, W - PAD, 130);
+      x.fillStyle = "#f3ede2"; x.font = `700 84px "Reem Kufi", Cairo, system-ui, sans-serif`; x.fillText(SITE_NAME, W - PAD, 130);
       const areaLabel = AREAS.find((a) => a.id === (lastInputs.area || "any")).label;
-      const modeLabel = lastInputs.mode === "night" ? "ليل" : "صبح";
+      const modeLabel = lastInputs.mode === "night" ?"ليل" : "صبح";
       x.font = F(600, 38); x.fillStyle = "rgba(243,237,226,.85)";
-      x.fillText(`${lastInputs.name ? "خطة " + lastInputs.name + " · " : ""}${areaLabel} · ${modeLabel}`, W - PAD, 205);
+      x.fillText(`${lastInputs.name ?"خطة" + lastInputs.name + " · " : ""}${areaLabel} · ${modeLabel}`, W - PAD, 205);
       x.fillStyle = "#b4633a"; x.fillRect(W - PAD - 90, 240, 90, 5);
+      x.save(); x.direction = "ltr"; x.textAlign = "right"; x.font = `500 22px Fraunces, Georgia, serif`; x.fillStyle = "rgba(243,237,226,.7)"; x.fillText(SITE_EN.toUpperCase().split("").join(" "), W - PAD, 160); x.restore();
       let y = 340;
       stops.forEach((st, i) => {
         const p = st.place;
@@ -1275,17 +1277,17 @@ if (typeof document !== "undefined") {
         x.fillStyle = "#fffdf8"; x.font = F(800, 34); x.textAlign = "center"; x.fillText(fmt(i + 1), W - PAD - 55, y + 77); x.textAlign = "right";
         x.fillStyle = "#3a3128"; x.font = F(800, 40); x.fillText(fit(x, p.name_ar, 640), W - PAD - 120, y + 58);
         x.fillStyle = "#96897a"; x.font = F(600, 30);
-        const price = st.est === 0 ? "بلاش" : `${fmt(p.price_min)}-${fmt(p.price_max)} جنيه`;
+        const price = st.est === 0 ?"بلاش" : `${fmt(p.price_min)}-${fmt(p.price_max)} جنيه`;
         x.fillText(`${st.time} · ${price}`, W - PAD - 120, y + 106);
         y += ROW;
       });
       y += 30;
       x.fillStyle = "#4a5140"; x.font = F(800, 46);
-      x.fillText(`التكلفة التقريبية ${fmt(lastPlan.total)} جنيه${lastPlan.budget ? ` من ${fmt(lastPlan.budget)}` : ""}`, W - PAD, y + 50);
+      x.fillText(`التكلفة التقريبية ${fmt(lastPlan.total)} جنيه${lastPlan.budget ?`من ${fmt(lastPlan.budget)}` : ""}`, W - PAD, y + 50);
       x.fillStyle = "#96897a"; x.font = F(600, 28);
       x.fillText("الأسعار تقريبية، واتأكد من مواعيد الفتح قبل ما تروح", W - PAD, y + 110);
       x.fillStyle = "#b4633a"; x.font = F(700, 30);
-      x.fillText("خطط فسحتك: omarelsaid328-cmd.github.io/fashtak-feen", W - PAD, y + 170);
+      x.fillText("خطّط يومك: omarelsaid328-cmd.github.io/fashtak-feen", W - PAD, y + 170);
       return c;
     }
     function rr(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
@@ -1344,7 +1346,7 @@ if (typeof document !== "undefined") {
     const night = p === "night" || (p === "auto" && isNight(new Date()));
     if (night) ROOT.dataset.theme = "night"; else delete ROOT.dataset.theme;
     const b = document.getElementById("theme-btn");
-    if (b) { b.innerHTML = night ? SUN : MOON; b.title = p === "auto" ? "تلقائي حسب الغروب. دوس عشان تغيّر" : "اختيارك محفوظ. دوس عشان تغيّر"; }
+    if (b) { b.innerHTML = night ? SUN : MOON; b.title = p === "auto" ?"تلقائي حسب الغروب. دوس عشان تغيّر" : "اختيارك محفوظ. دوس عشان تغيّر"; }
   }
   window.addEventListener("DOMContentLoaded", () => {
     apply();
@@ -1352,22 +1354,20 @@ if (typeof document !== "undefined") {
     const b = document.getElementById("theme-btn");
     b.addEventListener("click", () => {
       const night = ROOT.dataset.theme === "night";
-      try { localStorage.setItem("fashtak.theme.v1", night ? "day" : "night"); } catch (e) { /* مفيش حفظ */ }
+      try { localStorage.setItem("fashtak.theme.v1", night ?"day" : "night"); } catch (e) { /* مفيش حفظ */ }
       apply();
     });
     const w = document.getElementById("welcome");
     const closeW = () => {
       try { localStorage.setItem("fashtak.welcome.v1", "1"); } catch (e) { /* ok */ }
-      w.classList.add("out"); setTimeout(() => { w.hidden = true; w.remove(); }, 450);
+      document.documentElement.classList.remove("lp-open"); w.classList.add("out"); setTimeout(() => { w.hidden = true; w.remove(); }, 450);
       setTimeout(() => { w.hidden = true; w.remove(); }, 1500);
     };
     let seen = false; try { seen = !!localStorage.getItem("fashtak.welcome.v1"); } catch (e) { seen = true; }
     if (seen || new URLSearchParams(location.search).get("g")) { w.hidden = true; w.remove(); }
     else {
-      w.hidden = false;
-      document.getElementById("welcome-go").addEventListener("click", closeW);
-      w.addEventListener("click", closeW);
-      w.addEventListener("touchend", closeW, { passive: true });
+      w.hidden = false; document.documentElement.classList.add("lp-open");
+      w.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", (e) => { e.preventDefault(); closeW(); window.scrollTo(0, 0); }));
     }
   });
 })();
