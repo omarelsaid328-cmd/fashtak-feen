@@ -459,3 +459,16 @@ main > .card { animation: rise .6s .35s ease both; }
 @media (prefers-reduced-motion: reduce) { .welcome, .welcome.out { animation: none; transition: none; } }
 
 .welcome[hidden] { display: none !important; }
+
+/* مكان الصورة (placeholder): أيقونة النوع على خلفية دافية. مفيش صور حقيقية للأماكن لأن مفيش مصدر مرخّص ليها */
+.stop-thumb { position: absolute; top: 16px; left: 16px; width: 48px; height: 48px; border-radius: 16px; background: var(--soft); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; color: var(--accent); }
+.stop-thumb svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.stop-thumb.cat-sea { color: #4f7a86; } .stop-thumb.cat-cafe { color: #8a5a3c; } .stop-thumb.cat-dessert { color: #b0566e; } .stop-thumb.cat-restaurant { color: var(--olive-fg); }
+html[data-theme="night"] .stop-thumb.cat-sea { color: #86b3bf; } html[data-theme="night"] .stop-thumb.cat-cafe { color: #d1a07c; } html[data-theme="night"] .stop-thumb.cat-dessert { color: #dd8fa5; }
+.stop-name { padding-left: 60px; }
+
+.stop-photo { margin: 0 0 12px; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: var(--soft); }
+.stop-photo img { display: block; width: 100%; height: 150px; object-fit: cover; }
+.stop-photo figcaption { font-size: 11px; color: var(--muted); padding: 6px 12px; line-height: 1.6; }
+.stop-photo figcaption a { color: var(--muted); text-decoration: underline; }
+.stop-photo ~ .stop-time, .stop-photo ~ .stop-name { padding-left: 0; }
