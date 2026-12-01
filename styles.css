@@ -369,3 +369,22 @@ footer {
 
 .credit { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
 .credit a { color: inherit; }
+
+/* ---------- v10: group vote ---------- */
+.vote-stop { margin-bottom: 14px; }
+.vote-stop-title { font-size: 13px; font-weight: 800; color: var(--accent); margin-bottom: 8px; }
+.vote-opt { display: block; width: 100%; text-align: right; font: inherit; background: var(--bg); border: 1.5px solid var(--line); border-radius: 16px; padding: 10px 14px; margin-bottom: 8px; cursor: pointer; color: var(--ink); }
+.vote-opt.on { border-color: var(--accent); background: var(--accent-soft); }
+.vote-opt .vo-name { font-weight: 800; font-size: 15px; display: block; }
+.vote-opt .vo-meta { font-size: 12px; color: var(--muted); display: block; }
+.vote-opt .vo-tag { font-size: 11px; color: var(--accent); font-weight: 700; }
+.vote-send { margin-bottom: 14px; }
+.vote-privacy { text-align: right; margin: -8px 0 14px; }
+.tally { margin-bottom: 18px; }
+.tally summary { font-weight: 800; font-size: 14.5px; cursor: pointer; }
+.tally textarea { width: 100%; font: inherit; font-size: 13px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); margin: 8px 0 10px; }
+.tally-row { font-size: 14px; margin: 8px 0; }
+.tally-row b { color: var(--olive); }
+.tally-final { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.tabs.hidden { display: none; }
+#vote-section { padding-top: 44px; }
