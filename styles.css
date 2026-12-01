@@ -524,3 +524,4 @@ html.lp-open,html.lp-open body{overflow:hidden}
 .lp-end{padding:8px 0 48px}
 html[data-theme="night"] .lp-sea path:last-child{fill:#1d211c}
 @media (prefers-reduced-motion: reduce){.welcome{animation:none}}
+.about-btn{position:absolute;top:22px;left:66px;height:38px;padding:0 14px;border:1px solid rgba(243,237,226,.35);border-radius:8px;background:transparent;color:#f3ede2;font:500 13px 'IBM Plex Sans Arabic',sans-serif;cursor:pointer}
