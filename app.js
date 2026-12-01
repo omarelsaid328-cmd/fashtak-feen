@@ -182,7 +182,10 @@ function generatePlan(opts, places) {
   const mode = opts.mode === "night" ? "night" : "morning";
   const rand = rng(opts.seed != null ? opts.seed : Date.now());
 
-  const slots = SLOT_TEMPLATES[type][mode];
+  let slots = SLOT_TEMPLATES[type][mode];
+  // اختياري: نفس خانات القالب بس مقصورة على مفاتيح معينة (فسحة الساعتين، المناسبات)
+  if (Array.isArray(opts.slotKeys)) slots = slots.filter((s) => opts.slotKeys.includes(s.key));
+  const boost = typeof opts.boost === "function" ? opts.boost : null;
   const used = new Set();
   const stops = [];
 
@@ -207,6 +210,7 @@ function generatePlan(opts, places) {
         p,
         score: (slot.preferSea && isSeaSpot(p) ? 40 : 0) +
                (slot.cats.includes("sea") ? ({ sea: 30, cafe: 20, activity: 10, restaurant: 0 }[p.category] || 0) : 0) +
+               (boost ? boost(p) : 0) +
                (p.rating || 3.5) * 10 + rand() * 15
       }))
       .sort((a, b) => b.score - a.score);
@@ -248,9 +252,50 @@ function generatePlan(opts, places) {
   return { stops, total, budget };
 }
 
+
+// ---------------------------------------------------------------------------
+// المناسبات: بتغيّر ترتيب اليوم، وبتفضّل بس الأماكن اللي عليها تاج حقيقي في
+// الداتا. مفيش مكان بيتوصف بمناسبة من غير تاج فعلي. (الداتا فيها تاجات قليلة،
+// فالتفضيل بيظهر على كام مكان بس ومش بنخترع حاجة للباقي)
+// ---------------------------------------------------------------------------
+const OCCASIONS = {
+  none:     { label: "عادي", keys: null, tags: [] },
+  birthday: { label: "عيد ميلاد 🎂", keys: { morning: ["lunch", "dessert", "coffee"], night: ["dinner", "dessert", "sahra"] }, tags: [] },
+  romantic: { label: "رومانسية 💕", keys: { morning: ["coffee", "activity", "lunch"], night: ["sunset", "dinner", "dessert"] }, tags: ["روف توب", "فيو بحر", "كورنيش", "على البحر"] },
+  family:   { label: "مع العيلة 👨‍👩‍👧", keys: null, tags: ["عائلات", "مول", "هواء طلق", "سينما"] },
+  first:    { label: "أول مرة 🌟", keys: null, tags: ["تاريخي", "كورنيش", "فيو بحر"] }
+};
+
+function occasionOpts(occ, mode) {
+  const o = OCCASIONS[occ] || OCCASIONS.none;
+  const keys = o.keys ? o.keys[mode === "night" ? "night" : "morning"] : null;
+  const tags = o.tags;
+  return {
+    slotKeys: keys,
+    boost: tags.length ? (p) => ((p.tags || []).some((t) => tags.includes(t)) ? 35 : 0) : null,
+    tags
+  };
+}
+
+// "معايا كام؟": بنجرّب كل منطقة بأكتر من seed ونختار اللي يطلع أكمل يوم
+// وأقرب للميزانية من غير ما يعدّيها. المناطق بتتحدد من نفس قواعد المولّد.
+function bestAreaPlan(base, places, areaIds) {
+  let best = null;
+  const baseSeed = base.seed != null ? base.seed : Date.now();
+  areaIds.forEach((area, ai) => {
+    for (let k = 0; k < 4; k++) {
+      const plan = generatePlan(Object.assign({}, base, { area, seed: baseSeed + ai * 97 + k * 13 }), places);
+      const over = plan.total > plan.budget ? (plan.total - plan.budget) : 0;
+      const score = plan.stops.length * 1000 - over * 3 - (plan.budget - plan.total > 0 ? (plan.budget - plan.total) : 0);
+      if (!best || score > best.score) best = { score, plan, area };
+    }
+  });
+  return best;
+}
+
 // Export for Node testing (no-op in browser)
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { generatePlan, SLOT_TEMPLATES, NEARBY };
+  module.exports = { generatePlan, SLOT_TEMPLATES, NEARBY, OCCASIONS, bestAreaPlan };
 }
 
 // ---------------------------------------------------------------------------
@@ -292,8 +337,54 @@ if (typeof document !== "undefined") {
       });
     });
 
+    // طريقة التخطيط + المناسبة
+    let flow = "full";
+    let occasion = "none";
+    const FLOW_HINTS = {
+      full: "",
+      budget: "اكتب الميزانية بس. هنختار لك أنسب منطقة ونظبط يوم على قدها.",
+      two: "محطتين قريبين من بعض في نفس المنطقة. مفيش تحديد لموقعك، فاختار المنطقة اللي إنت فيها."
+    };
+    const OCC_HINTS = {
+      none: "",
+      birthday: "ترتيب يوم ميلاد: أكل وحلو وقعدة. الأماكن نفسها مش موصوفة بالمناسبة في بياناتنا.",
+      romantic: "بنفضّل الأماكن اللي عليها تاج روف توب أو فيو بحر أو كورنيش بس، ومبنخترعش وصف لباقي الأماكن.",
+      family: "بنفضّل الأماكن اللي عليها تاج عائلات أو مول أو هواء طلق أو سينما بس.",
+      first: "بنفضّل الأماكن اللي عليها تاج تاريخي أو كورنيش أو فيو بحر."
+    };
+    function applyFlow() {
+      document.getElementById("area-field").classList.toggle("hidden", flow === "budget");
+      document.getElementById("type-field").classList.toggle("hidden", flow !== "full");
+      document.getElementById("flow-hint").textContent = FLOW_HINTS[flow];
+      document.getElementById("generate").textContent =
+        flow === "budget" ? "اظبطلي على قد ميزانيتي 💰" : flow === "two" ? "فسحة الساعتين ⏱️" : "اظبطلي يومي ✨";
+    }
+    document.querySelectorAll("#flow .pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        document.querySelectorAll("#flow .pill").forEach((x) => x.classList.remove("active"));
+        pill.classList.add("active");
+        flow = pill.dataset.flow;
+        applyFlow();
+      });
+    });
+    document.querySelectorAll("#occasion .pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        document.querySelectorAll("#occasion .pill").forEach((x) => x.classList.remove("active"));
+        pill.classList.add("active");
+        occasion = pill.dataset.occ;
+        document.getElementById("occ-hint").textContent = OCC_HINTS[occasion];
+      });
+    });
+    applyFlow();
+
     let lastPlan = null;
     let lastInputs = null;
+    let lastPlanId = null;
+
+    function occTagsFor(p) {
+      const tags = (lastInputs && lastInputs.occTags) || [];
+      return (p.tags || []).filter((t) => tags.includes(t));
+    }
 
     function fmt(n) { return n.toLocaleString("ar-EG"); }
 
@@ -302,6 +393,18 @@ if (typeof document !== "undefined") {
       const greeting = document.getElementById("plan-greeting");
       const timeline = document.getElementById("timeline");
       timeline.innerHTML = "";
+      const noteEl = document.getElementById("plan-note");
+      const notes = [];
+      if (lastInputs && lastInputs.autoArea) {
+        const al = AREAS.find((a) => a.id === lastInputs.area);
+        if (al) notes.push(`اخترنالك منطقة ${al.label} لأنها طلعت أكمل يوم على ميزانيتك.`);
+      }
+      if (lastInputs && lastInputs.flow === "two") notes.push("فسحة ساعتين: محطتين في نفس المنطقة.");
+      if (lastInputs && lastInputs.occasion && lastInputs.occasion !== "none") notes.push(`المناسبة: ${OCCASIONS[lastInputs.occasion].label}`);
+      noteEl.textContent = notes.join(" ");
+      const saveBtn = document.getElementById("save-plan");
+      saveBtn.textContent = "💾 احفظ في فسحاتي";
+      saveBtn.classList.remove("done");
 
       greeting.textContent = name
         ? `يومك جاهز يا ${name}! 🎉`
@@ -321,6 +424,7 @@ if (typeof document !== "undefined") {
           <div class="stop-name">${p.name_ar}</div>
           <div><span class="stop-cat">${CATEGORY_LABELS[p.category] || p.category}</span></div>
           <div class="stop-why">${p.why || ""}</div>
+          ${occTagsFor(p).length ? `<div class="stop-tags">${occTagsFor(p).map((t) => `<span class="stop-tag">${t}</span>`).join("")}</div>` : ""}
           ${p.try && p.try.length ? `<div class="stop-try">🍴 جرّب كذا: ${p.try.join(" أو ")}</div>` : ""}
           <div class="stop-footer">
             <span class="stop-price ${isFree ? "free" : ""}">${
@@ -415,6 +519,8 @@ if (typeof document !== "undefined") {
       if (name) lines.push(`لـ ${name}`);
       lines.push(`المنطقة: ${areaLabel}`);
       if (modeLabel) lines.push(`الخروجة: ${modeLabel}`);
+      if (lastInputs && lastInputs.flow === "two") lines.push("فسحة ساعتين ⏱️");
+      if (lastInputs && lastInputs.occasion && lastInputs.occasion !== "none") lines.push(`المناسبة: ${OCCASIONS[lastInputs.occasion].label}`);
       lines.push("");
       plan.stops.forEach((st, i) => {
         const p = st.place;
@@ -428,27 +534,161 @@ if (typeof document !== "undefined") {
       return lines.join("\n");
     }
 
+    function planFor(budget, area, seed) {
+      const oo = occasionOpts(occasion, dayMode);
+      let keys = oo.slotKeys;
+      if (flow === "two") keys = (keys || (dayMode === "night" ? ["dinner", "dessert"] : ["coffee", "dessert"])).slice(0, 2);
+      const base = { budget, type: flow === "full" ? outingType : "mixed", mode: dayMode, seed, slotKeys: keys, boost: oo.boost };
+      const allIds = AREAS.map((a) => a.id).filter((id) => id !== "any" && id !== "agami");
+      let autoArea = false;
+      let plan;
+      if (flow === "budget" || (flow === "two" && area === "any")) {
+        const best = bestAreaPlan(base, PLACES, allIds);
+        plan = best.plan; area = best.area; autoArea = true;
+      } else {
+        plan = generatePlan(Object.assign({ area }, base), PLACES);
+      }
+      return { plan, area, autoArea, type: base.type, keys, occTags: oo.tags };
+    }
+
     function run(newSeed) {
       const budget = document.getElementById("budget").value;
-      const area = areaSel.value;
+      const err = document.getElementById("form-error");
+      err.classList.add("hidden");
+      if (flow === "budget" && !(Number(budget) > 0)) {
+        err.textContent = "اكتب ميزانيتك الأول عشان نظبطلك اليوم على قدها 💰";
+        err.classList.remove("hidden");
+        return;
+      }
+      const area0 = areaSel.value;
       const name = document.getElementById("username").value.trim();
       let seed = newSeed ? Math.floor(Math.random() * 1e9) : (lastInputs && lastInputs.seed);
-      let plan = generatePlan({ budget, area, type: outingType, mode: dayMode, seed }, PLACES);
+      let r = planFor(budget, area0, seed);
       // "دّور تاني": لو الخطة طلعت نفس اللي قبلها بالظبط، جرّب seeds تانية (لحد 6).
-      // لو الأماكن المتاحة قليلة أوي هتفضل زي ما هي، وده طبيعي.
       if (newSeed && lastPlan) {
         const sig = (pl) => pl.stops.map((s) => s.place.name_en).join("|");
         let tries = 0;
-        while (sig(plan) === sig(lastPlan) && tries < 6) {
+        while (sig(r.plan) === sig(lastPlan) && tries < 6) {
           seed = Math.floor(Math.random() * 1e9);
-          plan = generatePlan({ budget, area, type: outingType, mode: dayMode, seed }, PLACES);
+          r = planFor(budget, area0, seed);
           tries++;
         }
       }
-      lastInputs = { budget, area, type: outingType, mode: dayMode, seed, name };
-      lastPlan = plan;
-      render(plan, name);
+      lastInputs = { budget, area: r.area, type: r.type, mode: dayMode, seed, name, flow, occasion, autoArea: r.autoArea, occTags: r.occTags, keys: r.keys };
+      lastPlan = r.plan;
+      lastPlanId = null;
+      render(r.plan, name);
     }
+
+    // ---------------- فسحاتي (محفوظة على الجهاز بس) ----------------
+    const SAVE_KEY = "fashtak.saved.v1";
+    function loadSaved() {
+      try { return JSON.parse(localStorage.getItem(SAVE_KEY) || "[]"); } catch (e) { return []; }
+    }
+    function storeSaved(list) {
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(list)); return true; } catch (e) { return false; }
+    }
+    function updateSavedCount() {
+      const n = loadSaved().length;
+      document.getElementById("saved-count").textContent = n ? `(${fmt(n)})` : "";
+    }
+    updateSavedCount();
+
+    document.getElementById("save-plan").addEventListener("click", () => {
+      if (!lastPlan || !lastPlan.stops.length) return;
+      const list = loadSaved();
+      if (!lastPlanId) lastPlanId = "p" + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36);
+      const prev = list.find((x) => x.id === lastPlanId);
+      const rec = {
+        id: lastPlanId, ts: prev ? prev.ts : Date.now(),
+        inputs: { budget: lastInputs.budget, area: lastInputs.area, type: lastInputs.type, mode: lastInputs.mode, name: lastInputs.name, flow: lastInputs.flow, occasion: lastInputs.occasion, autoArea: lastInputs.autoArea, occTags: lastInputs.occTags, keys: lastInputs.keys },
+        stops: lastPlan.stops.map((st) => ({ key: st.key, name_en: st.place.name_en })),
+        total: lastPlan.total, budget: lastPlan.budget,
+        rating: prev ? prev.rating : 0, note: prev ? prev.note : ""
+      };
+      if (prev) list[list.indexOf(prev)] = rec; else list.unshift(rec);
+      const ok = storeSaved(list);
+      const btn = document.getElementById("save-plan");
+      btn.textContent = ok ? "✅ اتحفظت في فسحاتي" : "المتصفح مش مسمح بالحفظ 😕";
+      btn.classList.toggle("done", ok);
+      updateSavedCount();
+    });
+
+    function openSaved(rec) {
+      const inp = rec.inputs;
+      const tpl = SLOT_TEMPLATES[inp.type] ? SLOT_TEMPLATES[inp.type][inp.mode] : null;
+      if (!tpl) return;
+      const stops = [];
+      rec.stops.forEach((s) => {
+        const slot = tpl.find((t) => t.key === s.key);
+        const place = PLACES.find((p) => p.name_en === s.name_en);
+        if (!slot || !place) return;
+        const allocated = (Number(inp.budget) || 0) * slot.frac;
+        const label = (slot.preferSea && slot.timeAlt && !isSeaSpot(place)) ? slot.timeAlt : slot.time;
+        stops.push({ key: slot.key, time: label, slot, allocated, place, est: estimateCost(place, allocated) });
+      });
+      const total = stops.reduce((a, x) => a + x.est, 0);
+      lastPlan = { stops, total, budget: Math.max(0, Number(inp.budget) || 0) };
+      lastInputs = Object.assign({ seed: 1 }, inp);
+      lastPlanId = rec.id;
+      setTab("plan");
+      render(lastPlan, inp.name);
+    }
+
+    function renderSaved() {
+      const box = document.getElementById("saved-list");
+      const list = loadSaved();
+      box.innerHTML = "";
+      if (!list.length) {
+        box.innerHTML = `<div class="card saved-empty">لسه مفيش فسحات محفوظة. اعمل خطة ودوس «احفظ في فسحاتي» 📒</div>`;
+        return;
+      }
+      list.forEach((rec) => {
+        const names = rec.stops.map((s) => { const p = PLACES.find((x) => x.name_en === s.name_en); return p ? p.name_ar : s.name_en; });
+        const areaLabel = (AREAS.find((a) => a.id === rec.inputs.area) || {}).label || "";
+        const d = new Date(rec.ts).toLocaleDateString("ar-EG", { day: "numeric", month: "long" });
+        const el = document.createElement("div");
+        el.className = "card saved-card";
+        el.innerHTML = `
+          <div class="saved-head"><span class="saved-title">${areaLabel} · ${rec.inputs.mode === "night" ? "ليل 🌙" : "صبح 🌅"}</span><span class="saved-date">${d}</span></div>
+          <div class="saved-stops">${names.join(" ← ")}</div>
+          <div class="saved-total">حوالي ${fmt(rec.total)} جنيه${rec.budget ? ` من ${fmt(rec.budget)}` : ""}</div>
+          <div class="stars" aria-label="تقييم الفسحة"></div>
+          <input class="saved-note-input" type="text" maxlength="120" placeholder="ملاحظتك بعد الفسحة (اختياري)">
+          <div class="saved-actions"><button type="button" class="open">افتحها</button><button type="button" class="del">امسحها</button></div>`;
+        const stars = el.querySelector(".stars");
+        for (let n = 1; n <= 5; n++) {
+          const b = document.createElement("button");
+          b.type = "button"; b.className = "star" + (n <= (rec.rating || 0) ? " on" : ""); b.textContent = "★";
+          b.setAttribute("aria-label", n + " من 5");
+          b.addEventListener("click", () => {
+            const l = loadSaved(); const r = l.find((x) => x.id === rec.id);
+            if (r) { r.rating = (r.rating === n ? 0 : n); storeSaved(l); renderSaved(); }
+          });
+          stars.appendChild(b);
+        }
+        const note = el.querySelector(".saved-note-input");
+        note.value = rec.note || "";
+        note.addEventListener("change", () => {
+          const l = loadSaved(); const r = l.find((x) => x.id === rec.id);
+          if (r) { r.note = note.value.trim(); storeSaved(l); }
+        });
+        el.querySelector(".open").addEventListener("click", () => openSaved(rec));
+        el.querySelector(".del").addEventListener("click", () => {
+          storeSaved(loadSaved().filter((x) => x.id !== rec.id)); updateSavedCount(); renderSaved();
+        });
+        box.appendChild(el);
+      });
+    }
+
+    function setTab(t) {
+      document.querySelectorAll("#tabs .tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === t));
+      const isSaved = t === "saved";
+      document.getElementById("form-section").classList.toggle("hidden", isSaved);
+      document.getElementById("saved-section").classList.toggle("hidden", !isSaved);
+      if (isSaved) { document.getElementById("plan-section").classList.add("hidden"); renderSaved(); }
+    }
+    document.querySelectorAll("#tabs .tab").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.tab)));
 
     document.getElementById("generate").addEventListener("click", () => run(true));
     document.getElementById("reshuffle").addEventListener("click", () => run(true));
