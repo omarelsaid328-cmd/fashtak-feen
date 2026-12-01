@@ -1181,9 +1181,21 @@ const PLACES = [  { name_ar: "ويف كافيه", name_en: "Wave Cafe", area: "s
     rating: 4.2, tags: [],
     notes: "منيو منشور: aklmsr.com (فرع الدخيلة، تحديث 24 أغسطس 2026): ساندوتشات شاورما 70-145، وجبات عربي 120-160، بيتزا 90-180. الأسعار ممكن تختلف شوية بين الفروع.",
     why: "شاورما وفتة وبيتزا سوري على شارع البيطاش الرئيسي",
-    try: ["وجبة شاورما دجاج عربي", "فتة شاورما"], verified: true }];
+    try: ["وجبة شاورما دجاج عربي", "فتة شاورما"], verified: true },
+  { name_ar: "مارينارا كفر عبده", name_en: "Marinara Kafr Abdou", area: "kafr-abdo", category: "restaurant",
+    price_min: 180, price_max: 380,
+    maps_url: "https://www.google.com/maps/place/Marinara+Kafr+Abdou/data=!4m7!3m6!1s0x14f5c55b2734b2cb:0x757d2573baa66770!8m2!3d31.2256207!4d29.9517617",
+    rating: 4.5, tags: [],
+    notes: "منيو/مصدر منشور: egmenus.com/restaurant/marinara-italian-pizza-pasta (البيتزا الفردية 180-380). العنوان من خرائط جوجل: 24 أحمد عبد العزيز.",
+    why: "بيتزا ومكرونة إيطالي في قلب كفر عبده", verified: true },
+  { name_ar: "لولا تشيز كيك كافيه", name_en: "Lola Cheesecake Cafe", area: "kafr-abdo", category: "dessert",
+    price_min: 85, price_max: 250,
+    maps_url: "https://www.google.com/maps/place/Lola+Cheesecake+Caf%C3%A8/data=!4m7!3m6!1s0x14f5c56ece78b81f:0xb688aad32ed084d5!8m2!3d31.2252152!4d29.9518489",
+    rating: 4.7, tags: [],
+    notes: "منيو/مصدر منشور: egmenus.com/restaurant/lola-cheesecake (الأصناف الأساسية 85-250). العنوان من خرائط جوجل: 42 محمد صفوت.",
+    why: "تشيز كيك ووافل في كافيه هادي", verified: true }];
 
 // Export for Node testing (no-op in browser)
 if (typeof module !== "undefined" && module.exports) {
   module.exports = { AREAS, PLACES };
-   }
+}
