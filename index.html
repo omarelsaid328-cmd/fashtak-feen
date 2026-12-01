@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=9">
+<link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body>
 <header class="hero">
@@ -110,6 +110,27 @@
     <button id="generate" class="cta">اظبطلي يومي ✨</button>
   </section>
 
+  <section id="vote-section" class="hidden">
+    <h2 class="plan-greeting" id="vote-title">صوّت على الفسحة 🗳️</h2>
+    <p class="plan-note" id="vote-sub"></p>
+    <div id="vote-stops"></div>
+    <div class="card vote-send">
+      <label class="field"><span class="field-label">😎 اسمك</span>
+        <div class="input-wrap"><input type="text" id="voter-name" maxlength="30" placeholder="عشان صاحب الخطة يعرف صوت مين"></div></label>
+      <label class="field"><span class="field-label">💰 ميزانيتك (اختياري)</span>
+        <div class="input-wrap"><input type="number" id="voter-budget" inputmode="numeric" min="0" step="50" placeholder="مثال: 300"><span class="input-suffix">جنيه</span></div></label>
+      <p class="fine-print vote-privacy">صوتك وميزانيتك بيروحوا لصاحب الخطة في رسالة واتساب، فهو اللي بيشوفهم. الموقع نفسه مبيحفظش حاجة.</p>
+      <button id="vote-send" class="cta whatsapp">📤 ابعت صوتي واتساب</button>
+    </div>
+    <details class="card tally" id="tally">
+      <summary>📥 أنا صاحب الخطة: اجمع الأصوات</summary>
+      <p class="fine-print">الصق هنا رسائل الأصحاب من واتساب (كلها مرة واحدة). بنقرا بس سطر «كود الصوت».</p>
+      <textarea id="tally-input" rows="5" placeholder="الصق الرسائل هنا"></textarea>
+      <button id="tally-run" class="cta secondary">احسب النتيجة</button>
+      <div id="tally-out"></div>
+    </details>
+  </section>
+
   <section id="saved-section" class="hidden">
     <h2 class="plan-greeting">فسحاتك المحفوظة 📒</h2>
     <p class="fine-print saved-note">محفوظة على جهازك بس (مش على أي سيرفر)، ولو مسحت بيانات المتصفح هتتمسح.</p>
@@ -145,6 +166,7 @@
       <button id="share" class="cta whatsapp">📤 ابعتها واتساب</button>
     </div>
     <button id="save-plan" class="cta save">💾 احفظ في فسحاتي</button>
+    <button id="group-plan" class="cta save">👥 ابعتها للشلة تصوّت</button>
     <p class="fine-print">الأسعار تقريبية وممكن تتغير حسب المكان والطلب. الأوقات اقتراح بس ومواعيد فتح الأماكن مش في بياناتنا، فاتأكد قبل ما تروح.</p>
   </section>
 </main>
@@ -154,7 +176,7 @@
   <p class="credit">بيانات الجو من <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a></p>
 </footer>
 
-<script src="places.js?v=9"></script>
-<script src="app.js?v=9"></script>
+<script src="places.js?v=10"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>
