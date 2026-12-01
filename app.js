@@ -1,6 +1,25 @@
 // ============================================================================
 // fashtak-feen - منطق الموقع
 // ============================================================================
+const CAT_ICON = {
+  cafe: '<svg viewBox="0 0 24 24"><path d="M4 9h12v5a5 5 0 01-5 5H9a5 5 0 01-5-5z"/><path d="M16 10h2a2.5 2.5 0 010 5h-2"/><path d="M8 3v3M12 3v3"/></svg>',
+  restaurant: '<svg viewBox="0 0 24 24"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 005 0V3M7 11v10"/><path d="M17 21V3c-2.5 1.5-3.5 4.5-3.5 8H17"/></svg>',
+  dessert: '<svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 0114 0z"/><path d="M6 12l6 9 6-9"/></svg>',
+  sea: '<svg viewBox="0 0 24 24"><path d="M2 9c2.5-2.5 5-2.5 7.5 0s5 2.5 7.5 0 3-1.5 5-.5"/><path d="M2 14c2.5-2.5 5-2.5 7.5 0s5 2.5 7.5 0 3-1.5 5-.5"/><path d="M2 19c2.5-2.5 5-2.5 7.5 0s5 2.5 7.5 0 3-1.5 5-.5"/></svg>',
+  activity: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>'
+};
+// صور حقيقية من Wikimedia Commons لمعالم عامة بس (ترخيص حر، والمصور بيظهر تحت الصورة). باقي الأماكن بأيقونة النوع.
+const PLACE_PHOTOS = {
+  "Bibliotheca Alexandrina": { file: "Egypt,_Alexandria,_Bibliotheca_Alexandrina.jpg", author: "Vyacheslav Argenberg", lic: "CC BY 4.0", licUrl: "https://creativecommons.org/licenses/by/4.0/", page: "https://commons.wikimedia.org/wiki/File:Egypt,_Alexandria,_Bibliotheca_Alexandrina.jpg" },
+  "Montaza Palace & Royal Gardens": { file: "Montaza_Palace_-_Alexandria_-_Egypt_01.jpg", author: "Nivycubbins", lic: "CC BY-SA 3.0", licUrl: "https://creativecommons.org/licenses/by-sa/3.0/", page: "https://commons.wikimedia.org/wiki/File:Montaza_Palace_-_Alexandria_-_Egypt_01.jpg" }
+};
+function photoHtml(p) {
+  const ph = PLACE_PHOTOS[p.name_en];
+  if (!ph) return "";
+  const src = "https://commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent(ph.file).replace(/%2C/g, ",") + "?width=640";
+  return `<figure class="stop-photo"><img src="${src}" alt="${p.name_ar}" loading="lazy" onerror="this.closest('figure').remove()"><figcaption>صورة: ${ph.author} · <a href="${ph.licUrl}" target="_blank" rel="noopener">${ph.lic}</a> · <a href="${ph.page}" target="_blank" rel="noopener">Wikimedia Commons</a></figcaption></figure>`;
+}
+if (typeof window !== "undefined") window.__photoHtml = photoHtml;
 const SITE_NAME = "فسحتك فين"; // ⚠️ اسم الموقع مؤقت - غيّره من هنا بس
 
 const CATEGORY_LABELS = {
@@ -657,6 +676,7 @@ if (typeof document !== "undefined") {
         el.className = "stop";
         el.dataset.n = fmt(i + 1);
         el.innerHTML = `
+          ${photoHtml(p) || `<div class="stop-thumb cat-${p.category}" aria-hidden="true">${CAT_ICON[p.category] || CAT_ICON.activity}</div>`}
           <div class="stop-time">${st.time}<span class="stop-clock">${clocks[i]}</span></div>
           <div class="stop-name">${p.name_ar}</div>
           <div><span class="stop-cat">${CATEGORY_LABELS[p.category] || p.category}</span></div>
