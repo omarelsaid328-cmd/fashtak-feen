@@ -604,9 +604,9 @@ if (typeof document !== "undefined") {
         }
         placed.push({ x: q.x + q.dx, y: q.y + q.dy });
       });
-      const circles = P.map((q) => `<g><circle cx="${(q.x + q.dx).toFixed(1)}" cy="${(q.y + q.dy).toFixed(1)}" r="11" fill="#4a5140" stroke="#fffdf8" stroke-width="2"/><text x="${(q.x + q.dx).toFixed(1)}" y="${(q.y + q.dy + 4).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="#f3ede2" font-family="Cairo, sans-serif">${toAr(q.n)}</text></g>`).join("");
+      const circles = P.map((q) => `<g><circle cx="${(q.x + q.dx).toFixed(1)}" cy="${(q.y + q.dy).toFixed(1)}" r="11" fill="#1a1a18" stroke="#efe9dc" stroke-width="2"/><text x="${(q.x + q.dx).toFixed(1)}" y="${(q.y + q.dy + 4).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="#f3ede2" font-family="Cairo, sans-serif">${toAr(q.n)}</text></g>`).join("");
       document.getElementById("route-map").innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="direction:ltr" role="img" aria-label="خريطة مبسطة لمسار اليوم">
-        <polyline points="${line}" fill="none" stroke="#b4633a" stroke-width="3" stroke-dasharray="7 5" stroke-linecap="round" stroke-linejoin="round"/>
+        <polyline points="${line}" fill="none" stroke="#1f5a63" stroke-width="2.5" stroke-dasharray="2 6" stroke-linecap="round" stroke-linejoin="round"/>
         ${circles}
         <g transform="translate(18,${H - 16})"><line x1="0" y1="0" x2="${barPx.toFixed(1)}" y2="0" stroke="#96897a" stroke-width="2"/><text x="${(barPx + 6).toFixed(1)}" y="4" font-size="11" fill="#96897a" font-family="Cairo, sans-serif">${barLabel}</text></g>
         <g transform="translate(${W - 20},14)"><path d="M0,-2 L5,10 L0,7 L-5,10 Z" fill="#96897a"/><text x="0" y="24" text-anchor="middle" font-size="10" fill="#96897a" font-family="Cairo, sans-serif">شمال</text></g>
@@ -667,9 +667,9 @@ if (typeof document !== "undefined") {
           if (leg) {
             const lg = document.createElement("div");
             lg.className = "leg" + (lastInputs && lastInputs.walk ? " walk" : "");
-            lg.textContent = lastInputs && lastInputs.walk
-              ? `مشي حوالي ${minWord(walkMinutes(leg))} (${fmtKm(leg)})`
-              : `↕ حوالي ${fmtKm(leg)} من اللي قبلها (بخط مستقيم)`;
+            lg.textContent = (lastInputs && lastInputs.walk) || walkMinutes(leg) <= 30
+              ? `مشي حوالي ${minWord(walkMinutes(leg))} · ${fmtKm(leg)} بخط مستقيم`
+              : `حوالي ${fmtKm(leg)} من اللي قبلها (بخط مستقيم)`;
             timeline.appendChild(lg);
           }
         }
@@ -1251,43 +1251,47 @@ if (typeof document !== "undefined") {
 
     // ---------------- كارت الخطة كصورة (canvas، من غير سيرفر) ----------------
     async function buildCard() {
-      try { await Promise.all([document.fonts.load("800 40px Cairo"), document.fonts.load("600 30px Cairo")]); } catch (e) { /* خط النظام */ }
-      const W = 1080, PAD = 72, ROW = 150;
+      try { await Promise.all([document.fonts.load('700 40px "Noto Naskh Arabic"'), document.fonts.load('500 24px "Noto Kufi Arabic"')]); } catch (e) { /* خط النظام */ }
+      const W = 1080, PAD = 72, ROW = 190;
       const stops = lastPlan.stops;
-      const H = 340 + stops.length * ROW + 250;
+      const H = 330 + stops.length * ROW + 330;
       const c = document.createElement("canvas"); c.width = W; c.height = H;
       const x = c.getContext("2d");
       x.direction = "rtl"; x.textAlign = "right";
-      const F = (w, px) => `${w} ${px}px Cairo, system-ui, sans-serif`;
-      x.fillStyle = "#f3ede2"; x.fillRect(0, 0, W, H);
-      x.fillStyle = "#4a5140"; x.fillRect(0, 0, W, 300);
-      x.fillStyle = "#f3ede2"; x.font = `700 84px "Reem Kufi", Cairo, system-ui, sans-serif`; x.fillText(SITE_NAME, W - PAD, 130);
+      const N = (w, px) => `${w} ${px}px "Noto Naskh Arabic", Cairo, serif`;
+      const K = (w, px) => `${w} ${px}px "Noto Kufi Arabic", Cairo, sans-serif`;
+      const INK = "#1a1a18", PAPER = "#efe9dc", TEAL = "#1f5a63", MUT = "#66625a", HAIR = "#cfc7b4";
+      x.fillStyle = PAPER; x.fillRect(0, 0, W, H);
+      x.fillStyle = INK; x.font = N(700, 78); x.fillText(SITE_NAME, W - PAD, 130);
+      x.save(); x.direction = "ltr"; x.textAlign = "left"; x.font = K(500, 22); x.fillStyle = TEAL;
+      x.fillText(SITE_EN.toUpperCase().split("").join(" "), PAD, 124); x.restore();
+      x.fillStyle = INK; x.fillRect(PAD, 160, W - PAD * 2, 6);
       const areaLabel = AREAS.find((a) => a.id === (lastInputs.area || "any")).label;
       const modeLabel = lastInputs.mode === "night" ? "ليل" : "صبح";
-      x.font = F(600, 38); x.fillStyle = "rgba(243,237,226,.85)";
-      x.fillText(`${lastInputs.name ? "خطة " + lastInputs.name + " · " : ""}${areaLabel} · ${modeLabel}`, W - PAD, 205);
-      x.fillStyle = "#b4633a"; x.fillRect(W - PAD - 90, 240, 90, 5);
-      x.save(); x.direction = "ltr"; x.textAlign = "right"; x.font = `500 22px Fraunces, Georgia, serif`; x.fillStyle = "rgba(243,237,226,.7)"; x.fillText(SITE_EN.toUpperCase().split("").join(" "), W - PAD, 160); x.restore();
-      let y = 340;
+      x.fillStyle = TEAL; x.font = K(500, 30);
+      x.fillText(`${lastInputs.name ? "خطة " + lastInputs.name + " · " : ""}${areaLabel} · ${modeLabel}`, W - PAD, 232);
+      x.fillStyle = MUT; x.font = K(400, 26);
+      x.fillText(`${fmt(stops.length)} محطات`, W - PAD, 282);
+      let y = 330;
       stops.forEach((st, i) => {
         const p = st.place;
-        x.fillStyle = "#fffdf8"; rr(x, PAD, y, W - PAD * 2, ROW - 20, 28); x.fill();
-        x.strokeStyle = "#e3d9c8"; x.lineWidth = 2; rr(x, PAD, y, W - PAD * 2, ROW - 20, 28); x.stroke();
-        x.fillStyle = "#b4633a"; x.beginPath(); x.arc(W - PAD - 55, y + 65, 32, 0, 7); x.fill();
-        x.fillStyle = "#fffdf8"; x.font = F(800, 34); x.textAlign = "center"; x.fillText(fmt(i + 1), W - PAD - 55, y + 77); x.textAlign = "right";
-        x.fillStyle = "#3a3128"; x.font = F(800, 40); x.fillText(fit(x, p.name_ar, 640), W - PAD - 120, y + 58);
-        x.fillStyle = "#96897a"; x.font = F(600, 30);
-        const price = st.est === 0 ? "بلاش" : `${fmt(p.price_min)}-${fmt(p.price_max)} جنيه`;
-        x.fillText(`${st.time} · ${price}`, W - PAD - 120, y + 106);
+        x.fillStyle = HAIR; x.fillRect(PAD, y, W - PAD * 2, 2);
+        x.fillStyle = INK; x.font = N(700, 88); x.textAlign = "right"; x.fillText(fmt(i + 1), W - PAD, y + 112);
+        x.fillStyle = INK; x.font = N(700, 58); x.fillText(fit(x, p.name_ar, 720), W - PAD - 130, y + 82);
+        x.fillStyle = TEAL; x.font = K(500, 28);
+        const price = st.est === 0 ? "بلاش" : `${fmt(p.price_min)} إلى ${fmt(p.price_max)} جنيه`;
+        x.fillText(`${st.time} · ${price}`, W - PAD - 130, y + 140);
         y += ROW;
       });
-      y += 30;
-      x.fillStyle = "#4a5140"; x.font = F(800, 46);
-      x.fillText(`التكلفة التقريبية ${fmt(lastPlan.total)} جنيه${lastPlan.budget ? ` من ${fmt(lastPlan.budget)}` : ""}`, W - PAD, y + 50);
-      x.fillStyle = "#96897a"; x.font = F(600, 28);
-      x.fillText("الأسعار تقريبية، واتأكد من مواعيد الفتح قبل ما تروح", W - PAD, y + 110);
-      x.fillStyle = "#b4633a"; x.font = F(700, 30);
-      x.fillText("خطّط يومك: omarelsaid328-cmd.github.io/fashtak-feen", W - PAD, y + 170);
+      x.fillStyle = INK; x.fillRect(PAD, y, W - PAD * 2, 6);
+      y += 40;
+      x.fillStyle = TEAL; x.font = N(700, 110); x.textAlign = "left"; x.fillText(fmt(lastPlan.total), PAD, y + 110);
+      x.textAlign = "right"; x.fillStyle = INK; x.font = K(600, 32);
+      x.fillText(`التكلفة التقريبية للفرد${lastPlan.budget ? ` من ${fmt(lastPlan.budget)}` : ""}`, W - PAD, y + 100);
+      x.fillStyle = MUT; x.font = K(400, 26);
+      x.fillText("الأسعار تقريبية، واتأكد من مواعيد الفتح قبل ما تروح", W - PAD, y + 190);
+      x.fillStyle = TEAL; x.font = K(600, 28);
+      x.fillText("omarelsaid328-cmd.github.io/fashtak-feen", W - PAD, y + 245);
       return c;
     }
     function rr(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
