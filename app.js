@@ -1372,8 +1372,8 @@ if (typeof document !== "undefined") {
     w.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", (e) => { e.preventDefault(); closeW(); window.scrollTo(0, 0); }));
     const aboutBtn = document.getElementById("about-btn");
     if (aboutBtn) aboutBtn.addEventListener("click", openW);
-    let seen = false; try { seen = !!localStorage.getItem(LP_KEY); } catch (e) { seen = true; }
-    if (seen || new URLSearchParams(location.search).get("g")) { w.hidden = true; }
+    // الصفحة الأولى بتظهر في كل فتحة (طلب عمر). ?g=1 بس بيتخطاها للروابط المباشرة
+    if (new URLSearchParams(location.search).get("g")) { w.hidden = true; }
     else { openW(); }
   });
 })();
